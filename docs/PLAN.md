@@ -1,0 +1,132 @@
+# Duper Mart: Plan from Spike to Public Launch
+
+Published copy: https://claude.ai/artifact/LdhTzZhq7trJDpE6pVZwxq (as of 2026-12-08)
+
+## Summary and first decisions
+
+The plan is to build a narrow comparison site for three or four shops in about 8 weeks, and to prove people use it before automating anything at scale. One developer, near-zero running cost, no Facebook scraping in the MVP.
+
+**What I checked so far.** The cloud sandbox cannot reach most Bangladeshi shop sites directly, so these are partial results from page fetches, not a full audit:
+
+- Kay Kraft (sarees, clothing) runs WordPress with what looks like WooCommerce. Listings show prices in taka. A sale section exists.
+- Shajgoj (cosmetics) has a separate shop site at shop.shajgoj.com with WooCommerce-style URLs. The main site's robots.txt blocks nothing. The shop's own robots.txt is not checked yet.
+- Aarong: product pages did not load, so its platform and rules are unknown.
+
+The spike below finishes this check from a network that can reach the shops.
+
+**Two decisions needed first**
+
+1. **Which category leads?** Recommended: cosmetics. The same lipstick or serum sells at several shops, so "cheapest for this exact product" works. Sarees are mostly unique designs, so they only support "similar items", which is a weaker first product. Sarees can follow in phase 2.
+2. **Approve the data posture?** Public pages only, obey robots.txt, a low request rate, show the shop's name and link every price back to the shop's page, and never sell or copy their content. A Bangladeshi lawyer should review before public launch.
+
+## Phase 0: the technical spike (week 1)
+
+The spike answers five questions in about a week and ends with a written go or no-go. Output: a short report plus a throwaway script that fetches 50 products from each shop.
+
+### Shop shortlist
+
+Test five candidates and keep the best three. One category needs at least two shops that stock overlapping products, or there is nothing to compare.
+
+| Shop | Category | Platform | Confirmed so far | Still to confirm |
+| --- | --- | --- | --- | --- |
+| Shajgoj (shop.shajgoj.com) | Cosmetics | Looks like WooCommerce | Main site robots.txt allows all; product URLs follow /product/slug | Shop robots.txt, price and sale-price fields, stock status |
+| Kay Kraft | Sarees, clothing | WordPress, likely WooCommerce | Taka prices on listings; "On Sale" menu exists | Whether sale items show original and discounted price |
+| Aarong | Sarees, clothing | Unknown | Nothing; product pages did not load | Platform, robots.txt, whether pages need JavaScript |
+| Second cosmetics shop | Cosmetics | To pick | Not chosen yet | Must stock brands that Shajgoj also sells |
+| Third shop | Either | To pick | Not chosen yet | Pick after day 1 results |
+
+Two shops being only half-verified is the main reason to run the spike before building. No shop is a good source until its product data has actually been fetched.
+
+### How to collect each shop's data
+
+Try these in order and stop at the first that works. Each step down is more fragile and more work.
+
+1. **A built-in JSON feed.** WooCommerce shops usually expose /wp-json/wc/store/v1/products, and Shopify shops expose /products.json. Clean prices, sale prices, stock and images, with no HTML parsing.
+2. **Sitemap plus structured data.** Read sitemap.xml for product URLs, then read the JSON-LD Product block on each page.
+3. **HTML parsing.** CSS selectors per shop. Breaks when the theme changes, so each shop gets a test that fails loudly.
+4. **Headless browser.** Only for shops that render prices with JavaScript. Slower and costlier, so avoid it unless a shop is worth it.
+
+Facebook pages are out of the MVP. Meta's official API gives apps little access to other pages' public posts, and scraping Facebook breaks its terms. Posts are also unstructured text and photos, so prices are hard to extract reliably. If Facebook-only offers matter later, a person can enter them by hand, or a shop can send them to us.
+
+### Update frequency
+
+Start with one run a day early in the morning Dhaka time, and show a "last checked" time on every price. Move to twice a day around Eid, Pohela Boishakh and big sales, when discounts change fastest. Hourly scraping adds cost, ban risk and little value at this stage.
+
+### Matching the same or similar product
+
+Matching is the hard part of this product, so the spike should test it on real data.
+
+- **Exact matches (cosmetics).** Normalize each title: lowercase, strip words like "original" or "buy", split out brand, product name and size (50ml, 100g) and shade. Generate candidate pairs by brand plus fuzzy name similarity. A human confirms or rejects each pair in a small admin page, and confirmed pairs are stored for good. After a few hundred confirmations, auto-accept very high scores.
+- **Similar items (sarees, clothing).** Do not pair them automatically. Tag each item by type, fabric and price band, and let users browse a group such as "cotton sarees under ৳3,000".
+- **Later.** Text embeddings or an LLM can propose matches too, but they are not needed until the manual queue becomes the bottleneck.
+
+**Spike exit criteria:** at least three shops return 50 or more products each with price, sale price and URL; at least 20 products match across two shops; and a written note says whether it is a go.
+
+## Architecture and stack
+
+The simplest reliable setup is one database, one scheduled scraper job, and one website. Nothing else: no queues, no microservices, no separate API server.
+
+| Part | Choice | Why | Cost at MVP |
+| --- | --- | --- | --- |
+| Database | Postgres on Supabase or Neon | Free tier, real SQL for price history, easy backups | ৳0 |
+| Scrapers | Python scripts (requests, selectolax, rapidfuzz) | Best scraping and text-matching libraries | ৳0 |
+| Scheduler | GitHub Actions cron | Free for a public repo, logs and failures visible, no server to run | ৳0 |
+| Website | Next.js with server rendering, hosted on Cloudflare | Cloudflare's free plan allows commercial use; Vercel Hobby does not | ৳0 |
+| Admin / match review | One password-protected page in the same app | Avoids building a second tool | ৳0 |
+| Domain | A .com, later .com.bd if wanted | Needed for a shareable URL | about $10 a year |
+| Analytics | Plausible self-hosted, or Cloudflare Web Analytics | Enough to see visits and outbound clicks | ৳0 |
+
+Repo layout: `scrapers/` (one module per shop plus a shared runner), `web/` (the site), `db/` (migrations) and `docs/`.
+
+**Data model, five tables.** `shops`, `listings` (one row per shop product: title, URL, image, category), `price_snapshots` (listing, price, sale price, in stock, time), `products` (our canonical product) and `matches` (listing to product, who confirmed it). Keeping every snapshot from day one gives price history for free later.
+
+**Flow.** The daily job scrapes each shop, writes new snapshots, flags listings that vanished, and proposes new match candidates. The site reads the database and shows, for a product, every shop's price, discount and last-checked time, with a button that goes to the shop.
+
+**Choices to defend.** Python for scrapers and TypeScript for the site is two languages, but each is the best tool for its job and the only seam is the database. Free tiers have limits: Supabase pauses idle projects after a week of inactivity, which a daily job prevents, and GitHub's free minutes are only unlimited for public repos. Verify current limits and terms before launch.
+
+**Deliberately not in the MVP:** user accounts, a mobile app, an API, search engines like Elasticsearch, a message queue, a proxy network, and Facebook scraping.
+
+## Milestones, risks and what comes after
+
+There is no fixed deadline, so these are sequence and exit criteria, with rough durations. Do not start a milestone until the previous one's exit criteria are met.
+
+### Milestones
+
+| # | Milestone | Rough time | Exit criteria |
+| --- | --- | --- | --- |
+| M0 | Technical spike | Week 1 | 3 shops return 50+ products each; 20+ cross-shop matches; written go or no-go |
+| M1 | Data pipeline | Weeks 2 to 3 | Daily job scrapes 3 shops into Postgres with price history; a broken scraper raises an alert |
+| M2 | Matching and review page | Weeks 3 to 4 | 100+ confirmed matches; matching rules cover brand, size and shade |
+| M3 | Web MVP | Weeks 4 to 6 | Search, category pages, product page with all shop prices, discount, last-checked time, link out; works well on a phone |
+| M4 | Private beta | Weeks 6 to 8 | 30 to 50 real shoppers from Facebook groups and friends; feedback and outbound clicks recorded |
+| M5 | Public launch | Weeks 8 to 10 | Domain, privacy and terms pages, a takedown contact for shops, lawyer review done, analytics on |
+
+Each milestone ends with a commit and a tagged release. Success for the MVP, in order: shoppers return in week two, they click through to shops, and at least one shop asks to be listed or featured.
+
+### Risks
+
+| Risk | Why it matters | What we do |
+| --- | --- | --- |
+| Scraping legality | Shops' terms may forbid it, and copyright and data-protection rules apply. This is not legal advice. | Public pages only, obey robots.txt, low rate, a clear identifying user agent, link out, no copying of descriptions or full image sets, a takedown contact, and a local lawyer's review before M5 |
+| Facebook access | No reliable official way to read other pages' posts; scraping breaks its terms | Leave it out of the MVP; manual entry or shop-provided feeds later |
+| Data freshness | A wrong price destroys trust fast | Daily runs, "last checked" on every price, hide listings not seen for 3 days, one-click report-a-wrong-price |
+| Scrapers breaking | Themes change without warning | A test per shop, alert on zero results or a sudden price drop, keep to JSON feeds where possible |
+| Bad matches | A wrong match is worse than none | Human review first; show only confirmed matches; confidence threshold later |
+| Being blocked | Shops may rate-limit or use bot protection | Low volume, no evasion tricks; if blocked, ask the shop for a feed rather than fight it |
+| Solo-developer overload | Scraper upkeep grows with every shop | Cap at 3 to 5 shops until users prove the value; prefer shops with JSON feeds |
+| Free-tier limits and terms | Free plans change | Check terms before M5; the stack is plain Postgres and standard code, so moving is cheap |
+
+### After the MVP
+
+Only after the beta shows real use:
+
+- Add shops and the second category (sarees and clothing as "similar items").
+- Price history charts and "price dropped" alerts by email or Telegram.
+- A PWA so the site can be added to the phone's home screen.
+- Bangla search and Bangla product names.
+- Monetization: affiliate or pay-per-click deals with shops, or featured listings. Talk to shops early, because partnerships also give official data feeds and fix most legal and freshness risks.
+- Facebook-only offers, through partner feeds or manual entry.
+
+### Next step
+
+On the answers to the two decisions, write the spike script and run it in GitHub Actions, where the shops are reachable, then report a go or no-go with real numbers.
