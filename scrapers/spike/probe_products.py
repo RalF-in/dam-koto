@@ -29,6 +29,7 @@ for name, sm in SITEMAPS.items():
                 "jsonld_product": ld[0][:900] if ld else None,
                 "next_data_has_price": bool(nd and re.search(r'"(price|salePrice|sale_price|mrp)"', nd.group(1))),
                 "next_data_excerpt": (re.findall(r'"(?:name|title|brand|price|sale_price|mrp|salePrice|discount)":[^,]{1,60}', nd.group(1))[:12] if nd else None),
+                "all_keys": sorted(set(re.findall(r'"([A-Za-z_]{2,30})":', nd.group(1))))[:300] if nd else sorted(set(re.findall(r'"([A-Za-z_@]{2,30})":', " ".join(ld))))[:120],
                 "og_price": re.findall(r'<meta[^>]+(?:price|product:)[^>]*>', t)[:4],
             })
     except Exception as e:

@@ -44,6 +44,28 @@ Things the spike changed in the plan:
 - **Cloudflare.** Beautybooth sits behind Cloudflare, so we keep volume low and stop if blocked, rather than evade it.
 - **Price fields.** Normalize all prices to integer taka before storing, since sources differ in format.
 
+## What we collect and what we show (decided 2026-12-10)
+
+Al wants the site to carry as much public information as possible. The approach: **collect everything the shops publish, show every fact, and link out for the rest.**
+
+- **Store the raw record.** Every scrape keeps the full original JSON-LD and page data in a `raw` column next to the parsed fields. New fields can then be shown later without re-crawling.
+- **Show facts in full.** Facts are not copyrightable the way writing and photos are, so these are listed on the product page: name, brand, category path, size or volume, shade or variant, regular price, sale price, discount percent, stock status, SKU, shop name, product URL, delivery and offer notes where public, ratings and review counts, and price history over time.
+- **Show prose and photos carefully.** Product descriptions, ingredient write-ups and photos are the shops' own creative work. We show a short excerpt of the description with a "read more at the shop" link, and a single small thumbnail linked to the shop's image, not a copied image set. Ingredient lists are facts and can be shown in full when a shop publishes them.
+- **Reviews:** show only the rating and count, with a link. Review text belongs to its authors.
+- **Add our own data.** Cheapest shop, price per ml or gram, price change since last week, and "lowest price seen". These are what shoppers cannot get on any single shop's site, so they matter more than copied text.
+
+| Field | Shajgoj | Beautybooth BD | Source |
+| --- | --- | --- | --- |
+| Name, brand, SKU | Yes | Yes | JSON-LD |
+| Regular and sale price | Yes | Price confirmed; sale price to verify | Page data, JSON-LD |
+| Currency, stock | Currency and stock to verify | Yes | JSON-LD offers |
+| Category path | Yes | To verify | Page data |
+| Description, images | Yes | Yes | JSON-LD (excerpt and link only) |
+| Size, shade, variants | To verify | In the product title | Title parsing |
+| Ratings, review counts | To verify | To verify | Page data |
+
+The next spike run will dump every field name found on a sample of pages, so the "to verify" cells become facts.
+
 ## Phase 0: the technical spike (week 1)
 
 The spike answers five questions in about a week and ends with a written go or no-go. Output: a short report plus a throwaway script that fetches 50 products from each shop.
