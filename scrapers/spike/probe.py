@@ -103,3 +103,5 @@ if __name__ == "__main__":
         json.dump(report, f, indent=2, ensure_ascii=False)
     for r in report:
         print(f"{r['name']:16} reachable={r.get('reachable')} method={r.get('best_method')} robots={r.get('robots_status')} err={r.get('error','')[:60]}")
+    for r in report:
+        print("REPORT " + json.dumps(r, ensure_ascii=False))
