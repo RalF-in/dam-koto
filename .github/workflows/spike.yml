@@ -12,5 +12,6 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install requests
       - run: python scrapers/spike/probe.py --out spike-report.json
+      - run: python scrapers/spike/probe_products.py
       - uses: actions/upload-artifact@v4
         with: { name: spike-report, path: spike-report.json }
