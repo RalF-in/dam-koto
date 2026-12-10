@@ -6,10 +6,10 @@ Published copy: https://claude.ai/artifact/LdhTzZhq7trJDpE6pVZwxq (as of 2026-12
 
 The plan is to build a narrow comparison site for three or four shops in about 8 weeks, and to prove people use it before automating anything at scale. One developer, near-zero running cost, no Facebook scraping in the MVP.
 
-**What I checked so far.** The cloud sandbox cannot reach most Bangladeshi shop sites directly, so these are partial results from page fetches, not a full audit:
+**What I checked so far.** These were the first partial checks, before the spike ran from GitHub Actions; see the spike results below:
 
 - Kay Kraft (sarees, clothing) runs WordPress with what looks like WooCommerce. Listings show prices in taka. A sale section exists.
-- Shajgoj (cosmetics) has a separate shop site at shop.shajgoj.com with WooCommerce-style URLs. The main site's robots.txt blocks nothing. The shop's own robots.txt is not checked yet.
+- Shajgoj (cosmetics) has a separate shop site at shop.shajgoj.com with a Next.js storefront (found by the spike, not WooCommerce). The main site's robots.txt blocks nothing. The shop's own robots.txt is not checked yet.
 - Aarong: product pages did not load, so its platform and rules are unknown.
 
 The spike below finishes this check from a network that can reach the shops.
@@ -18,6 +18,31 @@ The spike below finishes this check from a network that can reach the shops.
 
 1. **Which category leads?** Recommended: cosmetics. The same lipstick or serum sells at several shops, so "cheapest for this exact product" works. Sarees are mostly unique designs, so they only support "similar items", which is a weaker first product. Sarees can follow in phase 2.
 2. **Approve the data posture?** Public pages only, obey robots.txt, a low request rate, show the shop's name and link every price back to the shop's page, and never sell or copy their content. A Bangladeshi lawyer should review before public launch.
+
+## Decisions made (2026-12-10)
+
+1. **Cosmetics first**, but the product is category-generic from day one: a `categories` tree, category-specific attributes stored as JSON, and category pages with search and compare. Adding sarees, clothing or electronics later is new scrapers and a new category subtree, not a rewrite.
+2. **Data method is my call.** The posture in this plan (public pages, robots.txt, low rate, link out, lawyer review before launch) stays.
+
+## Spike results (2026-12-10, run from GitHub Actions)
+
+The probe in `scrapers/spike/` ran from GitHub Actions, where the shops are reachable. It corrected my first guesses: Shajgoj's shop is not WooCommerce.
+
+| Shop | Category | Result | Best collection method |
+| --- | --- | --- | --- |
+| Shajgoj (shop.shajgoj.com) | Cosmetics | Reachable, robots.txt allows crawling. Next.js site. About 28 sitemap files, the first product sitemap alone lists 1,000 products. Product pages carry JSON-LD Product (name, brand, SKU, offers) and embedded page data with `price` and `sale_price`, for example The Ordinary Niacinamide 10%+Zinc1%: price 1650, sale price 1099. | Product sitemap, then JSON-LD plus embedded page data |
+| Beautybooth BD | Cosmetics | Reachable, robots.txt allows all agents. Behind Cloudflare. Product sitemap lists 8,476 products. Product pages carry JSON-LD Product with brand, SKU, price in BDT and stock. Stocks brands such as Some By Mi and 3W Clinic. | Product sitemap, then JSON-LD |
+| Kay Kraft | Sarees, clothing | WooCommerce Store API works and returned 50 products with price, regular price, sale price and stock. Prices come in minor units, so 234500 means ৳2,345. | WooCommerce Store API (later category) |
+| Aarong | Sarees, clothing | Reachable but a JavaScript app; robots.txt and sitemap did not return usable data. | Needs a closer look; later category |
+| Skin Cafe | Cosmetics | The domain I guessed did not resolve. Not a real candidate until I find its correct address. | Unknown |
+
+**Verdict: go for cosmetics on technical feasibility.** Two cosmetics shops expose clean structured data, so no headless browser and no fragile HTML selectors are needed. Not yet proven: how many products overlap between Shajgoj and Beautybooth. The first task of M1 is a larger crawl to measure that overlap, because the comparison product only works if the same items appear in both.
+
+Things the spike changed in the plan:
+
+- **Crawl cost.** At one request per 2 seconds, Beautybooth's 8,476 pages take about 4.7 hours. A full daily crawl does not fit the free 2,000 GitHub Actions minutes a month on a private repo. Options: crawl only changed pages using sitemap `lastmod`, refresh prices from category listing pages, or make the repo public. Decide in M1.
+- **Cloudflare.** Beautybooth sits behind Cloudflare, so we keep volume low and stop if blocked, rather than evade it.
+- **Price fields.** Normalize all prices to integer taka before storing, since sources differ in format.
 
 ## Phase 0: the technical spike (week 1)
 
@@ -29,7 +54,7 @@ Test five candidates and keep the best three. One category needs at least two sh
 
 | Shop | Category | Platform | Confirmed so far | Still to confirm |
 | --- | --- | --- | --- | --- |
-| Shajgoj (shop.shajgoj.com) | Cosmetics | Looks like WooCommerce | Main site robots.txt allows all; product URLs follow /product/slug | Shop robots.txt, price and sale-price fields, stock status |
+| Shajgoj (shop.shajgoj.com) | Cosmetics | Next.js (checked in the spike) | Main site robots.txt allows all; product URLs follow /product/slug | Shop robots.txt, price and sale-price fields, stock status |
 | Kay Kraft | Sarees, clothing | WordPress, likely WooCommerce | Taka prices on listings; "On Sale" menu exists | Whether sale items show original and discounted price |
 | Aarong | Sarees, clothing | Unknown | Nothing; product pages did not load | Platform, robots.txt, whether pages need JavaScript |
 | Second cosmetics shop | Cosmetics | To pick | Not chosen yet | Must stock brands that Shajgoj also sells |
