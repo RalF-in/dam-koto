@@ -66,6 +66,12 @@ Al wants the site to carry as much public information as possible. The approach:
 
 The next spike run will dump every field name found on a sample of pages, so the "to verify" cells become facts.
 
+## M1 overlap result (2026-12-10)
+
+Measured from sitemap names only, no product pages fetched. Shajgoj lists 23,396 products and Beautybooth BD lists 8,476. For Beautybooth items, the best Shajgoj name match scored 90 or more (out of 100) for 1,805 items, 80 or more for 2,984, and 70 or more for 4,207.
+
+**Verdict: overlap is large enough.** Plan for roughly 1,500 or more real shared products. Name similarity alone is not safe: samples show wrong matches at 80 to 90, such as lipstick shade 403 versus 404, or serum 3% versus 4%. So the matcher must compare brand, size, shade and numbers as separate fields, and a human confirms anything below about 95. Code: `scrapers/overlap.py`, schema: `db/migrations/001_init.sql`.
+
 ## Phase 0: the technical spike (week 1)
 
 The spike answers five questions in about a week and ends with a written go or no-go. Output: a short report plus a throwaway script that fetches 50 products from each shop.
