@@ -146,7 +146,7 @@ export type Deal = Item & {
  */
 export async function getDeals(a: { group?: string; page?: number; limit?: number }): Promise<{ deals: Deal[]; total: number; verifiedFrom: number }> {
   const params: unknown[] = [];
-  const where = ["l.was > l.price", "l.in_stock", "l.ptype <> 'nonbeauty'"];
+  const where = ["l.was > l.price", "l.in_stock", "l.ptype not in ('nonbeauty', 'other')"];
   if (a.group) { params.push(typesIn(a.group)); where.push(`l.ptype = any($${params.length})`); }
   const limit = Math.min(a.limit ?? 30, 60);
   const offset = Math.max(0, ((a.page ?? 1) - 1) * limit);
@@ -256,7 +256,11 @@ export const getItem = cache(async (key: string): Promise<ItemDetail | null> => 
 });
 
 /** Similar for less: same product type, cheaper per unit (or cheaper overall), optional budget. */
+// Catch-all types group unlike things (henna next to honey), so "similar" would mislead there.
+const NO_SIMILAR = new Set(["skincare", "other", "personal", "men", "baby"]);
+
 export async function getSimilar(it: Item, budget?: number | null, limit = 8): Promise<Item[]> {
+  if (NO_SIMILAR.has(it.ptype)) return [];
   const params: unknown[] = [it.ptype, it.key];
   const where = ["i.ptype = $1", "i.key <> $2", "i.any_stock"];
   if (budget) {
@@ -266,6 +270,9 @@ export async function getSimilar(it: Item, budget?: number | null, limit = 8): P
     params.push(it.sizeUnit, it.perUnit, it.sizeValue);
     const n = params.length;
     where.push(`i.size_unit = $${n - 2}`, `i.per_unit < $${n - 1}`, `i.size_value between $${n} * 0.4 and $${n} * 2.5`);
+    // stand-in for a brand tier until we have one: skip things priced like a different class of product
+    params.push(it.bestPrice);
+    where.push(`i.best_price >= $${params.length} * 0.3`);
   } else {
     params.push(it.bestPrice);
     where.push(`i.best_price < $${params.length}`);
