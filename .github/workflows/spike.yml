@@ -1,8 +1,6 @@
 name: Shop probe (spike)
 on:
   workflow_dispatch:
-  push:
-    paths: ["scrapers/spike/**"]
 jobs:
   probe:
     runs-on: ubuntu-latest
