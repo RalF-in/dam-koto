@@ -16,6 +16,9 @@ SPELL = {"moisturising": "moisturizing", "moisturiser": "moisturizer", "reparing
 # Words that do not change which product it is.
 FILLER = {"variant", "usa", "poland", "facial", "face", "hair", "body", "the"}
 # Shade and colour names. If each title has a different one, they are different products.
+# Words that mark a variant. If only one title has one, a person must decide.
+DISTINCT = {"mini", "travel", "refill", "low", "oily", "dry", "sensitive", "kit", "set", "combo", "pack", "sachet", "jar",
+            "tube", "men", "women", "unscented", "scented", "light", "dark", "mild", "intense", "extra", "plus"}
 SHADES = set("""honey nude sand golden shell porcelain almond acron peach fair butterscotch buttercream pecan hazelnut
 henna rio paris milano monaco vienna york purple pink rose rice aloe blue black brown red ivory beige""".split())
 
@@ -85,7 +88,7 @@ def pair(conn, slug_a, slug_b):
             if ok:
                 exact = a["size_value"] is not None and b["size_value"] is not None
                 rank = score + (2 if exact else 0)          # an exact known size wins ties
-                found.append((a, b, score))
+                found.append((a, b, score, bool((ua | ub) & DISTINCT)))
                 if rank > best_for_a.get(a["id"], (0, 0))[0]:
                     best_for_a[a["id"]] = (rank, b["id"])
                 if rank > best_for_b.get(b["id"], (0, 0))[0]:
@@ -93,13 +96,20 @@ def pair(conn, slug_a, slug_b):
     stats = {"auto": 0, "review": 0}
     samples = {"auto": [], "review": []}
     conn.execute("delete from match_candidates where status in ('auto','review') and listing_a in (select id from listings where shop_id=(select id from shops where slug=%s))", (slug_a,))
-    for a, b, score in found:
+    risky_ids = set()
+    for a, b, score, risky in found:
         mutual = best_for_a[a["id"]][1] == b["id"] and best_for_b[b["id"]][1] == a["id"]
-        status = "auto" if (score >= AUTO and mutual) else "review"
+        status = "auto" if (score >= AUTO and mutual and not risky) else "review"
+        if risky:
+            risky_ids |= {a["id"], b["id"]}
         conn.execute("insert into match_candidates(listing_a,listing_b,score,status) values (%s,%s,%s,%s) on conflict do nothing", (a["id"], b["id"], score, status))
         stats[status] += 1
         if len(samples[status]) < 20 and len(samples[status]) * 7 <= stats[status]:
             samples[status].append((a["title_clean"], b["title_clean"], round(score)))
+    # earlier auto matches that the new variant guard would not accept go back to review
+    if risky_ids:
+        conn.execute("delete from matches where confirmed_by='auto' and listing_id = any(%s)", (list(risky_ids),))
+        conn.execute("delete from products where id not in (select product_id from matches)")
     return stats, samples, len(A), len(B)
 
 
