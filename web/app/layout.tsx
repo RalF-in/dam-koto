@@ -1,0 +1,51 @@
+import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import "./globals.css";
+import { getLang } from "@/lib/lang";
+import Header from "@/components/Header";
+import Effects from "@/components/Effects";
+
+export const metadata: Metadata = {
+  title: { default: "Dam Koto · দাম কত", template: "%s · Dam Koto" },
+  description: "Search a product once and see which shop in Dhaka is cheapest after delivery.",
+};
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e9e4dc" },
+    { media: "(prefers-color-scheme: dark)", color: "#1d1b19" },
+  ],
+};
+
+// Applies the visitor's saved theme, contrast and text size before first paint.
+const PREFS = `(function(){try{var d=document.documentElement,s=localStorage;d.classList.add("js");
+var t=s.getItem("dk-theme");if(t)d.dataset.theme=t;
+d.dataset.contrast=s.getItem("dk-hc")==="0"?"normal":"high";
+var z=[.875,1,1.125,1.25,1.5][+(s.getItem("dk-ts")||1)];if(z)d.style.setProperty("--ts",z);
+if(s.getItem("dk-still")==="1")d.classList.add("still-pref");}catch(e){}})()`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
+  return (
+    <html lang={lang} data-contrast="high" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Newsreader:opsz,wght@6..72,400&family=Hanken+Grotesk:wght@400;700&family=Tiro+Bangla&family=Hind+Siliguri:wght@400;600&display=swap"
+        />
+      </head>
+      <body>
+        <div className="wash" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div className="app" id="app">
+          <Header lang={lang} />
+          {children}
+        </div>
+        <Suspense fallback={null}><Effects /></Suspense>
+      </body>
+    </html>
+  );
+}

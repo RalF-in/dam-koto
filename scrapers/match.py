@@ -156,3 +156,4 @@ if __name__ == "__main__":
         for k in ("auto", "review"):
             for s in samples[k]:
                 print(k.upper(), s)
+    db.refresh_site(conn)
