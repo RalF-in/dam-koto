@@ -7,6 +7,7 @@ def test_pixie_brand_from_tags():
     tags = ["Makeup", "Maybelline", "Maybelline New York", "Fit Me Foundation"]
     assert pixie.brand_from("Maybelline Fit Me Matte + Poreless Liquid Foundation SPF 22 PA++ – 18ml", tags) == "Maybelline"
     assert pixie.brand_from("Vaseline Sunlit Glow Body Shimmer Gel Oil – 200ml", ["Vaseline", "Body Care"]) == "Vaseline"
+    assert pixie.brand_from("Dot & Key Cica Sunscreen SPF 50", ["Sunscreen"]) == "Dot & Key"
     assert pixie.brand_from("Unknown Thing 50ml", ["Body Care"]) == "Unknown"       # falls back to first word
 
 

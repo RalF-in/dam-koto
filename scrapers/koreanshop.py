@@ -18,7 +18,7 @@ def parse(url, html):
         offer = offer[0] if offer else {}
     rec = new_record("koreanshop", url)
     rec["title"] = (ld.get("name") or "").strip()
-    rec["sku"] = ld.get("sku")
+    rec["sku"] = ld.get("sku") or None
     b = ld.get("brand")
     rec["brand"] = b.get("name") if isinstance(b, dict) else b
     rec["category_path"] = [ld["category"]] if ld.get("category") else []

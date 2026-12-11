@@ -26,12 +26,16 @@ def load(url):
 
 
 def brand_from(title, tags):
-    """The feed has no brand field (vendor is the shop). Use the longest tag the title starts with."""
+    """The feed has no brand field (vendor is the shop). Use the longest short tag the title starts with,
+    else the first word (or 'X & Y' for names like Dot & Key). A wrong guess only means no match."""
     t = title.lower()
-    hits = [g for g in tags if g and t.startswith(g.lower() + " ") or g.lower() == t]
+    hits = [g for g in tags if g and len(g.split()) <= 4 and t.startswith(g.lower() + " ")]
     if hits:
         return max(hits, key=len).strip()
-    return title.split()[0] if title else None
+    w = title.split()
+    if len(w) >= 3 and w[1] == "&":
+        return " ".join(w[:3])
+    return w[0] if w else None
 
 
 def parse(url, text):
