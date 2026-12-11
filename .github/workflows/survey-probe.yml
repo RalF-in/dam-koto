@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-0adz26]
-    paths: [".github/workflows/survey-probe.yml", "scrapers/survey/probe.py"]
+    paths: [".github/workflows/survey-probe.yml", "scrapers/survey/probe.py", "scrapers/survey/probe2.py"]
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -13,7 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install requests
-      - run: python scrapers/survey/probe.py
+      - run: python scrapers/survey/probe2.py
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: probe-results, path: probe_results.json }
+        with: { name: probe-results, path: probe_results.json
+          if-no-files-found: ignore }
