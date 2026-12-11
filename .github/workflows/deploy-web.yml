@@ -35,6 +35,19 @@ jobs:
           [ -n "$acc" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID has no line that looks like a 32-character account ID"; exit 1; }
           echo "::add-mask::$tok"; echo "::add-mask::$acc"
           { echo "CLOUDFLARE_API_TOKEN=$tok"; echo "CLOUDFLARE_ACCOUNT_ID=$acc"; } >> "$GITHUB_ENV"
+      - name: Make sure the account has a workers.dev subdomain
+        # A new Cloudflare account has none, and wrangler cannot create one without a prompt.
+        # Registers "damkoto" (or a variant if taken); it can be renamed later in the dashboard.
+        run: |
+          api=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain
+          cur=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r '.result.subdomain // empty')
+          if [ -n "$cur" ]; then echo "workers.dev subdomain: $cur"; exit 0; fi
+          for name in damkoto damkoto-bd dam-koto-bd damkoto-dhaka; do
+            out=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$name\"}" "$api")
+            if [ "$(echo "$out" | jq -r .success)" = true ]; then echo "registered $name.workers.dev"; exit 0; fi
+            echo "$name: $(echo "$out" | jq -c '.errors')"
+          done
+          echo "::error::Could not register a workers.dev subdomain"; exit 1
       - run: npm ci
       - run: npm test
       - run: npx tsc --noEmit
