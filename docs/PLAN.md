@@ -107,6 +107,10 @@ Single-shop products are normal, not a gap. Each gets a full page labelled "Only
 - Wishlist.
 - Weekly deals digest, formatted for sharing in Facebook groups.
 - Sale pages for Eid and Pohela Boishakh.
+- **Basket compare.** Pick several products and see the cheapest single shop, or the best split across shops, for the whole cart with delivery included. With 2 to 3 shops the best split can be found by trying every combination, so no complex optimizer is needed. It depends on the delivery rules table, stock status, and each shop's free-delivery threshold.
+- **Ask Duper.** A natural-language finder, for example "best sunscreen under ৳1000 for oily skin". Design: an LLM turns the question into filters (category, price limit, skin type, brand), our database finds and ranks real products, and the LLM writes a short explanation from those rows only. It never invents products or prices.
+  - **Guardrails:** recommend only products in our catalog and show their shop prices; refuse medical claims and say "check with a dermatologist" for skin conditions; cap questions per visitor per day and cap total daily spend; log questions to improve search, with no personal data.
+  - **Cost:** needs an LLM API with a paid key. A question is small (a few thousand tokens in, a few hundred out), and a small, fast model is enough. I will check current prices before building and set the daily cap from them, so the monthly cost cannot surprise you. Ask Duper depends on clean size, ingredient and skin-type data, so it comes after the matcher and price-per-unit are solid.
 
 ### Later
 
