@@ -26,7 +26,7 @@ The spike below finishes this check from a network that can reach the shops.
 
 ## Spike results (2026-12-10, run from GitHub Actions)
 
-The probe in `scrapers/spike/` ran from GitHub Actions, where the shops are reachable. It corrected my first guesses: Shajgoj's shop is not WooCommerce.
+The probe scripts (since removed; see git history) ran from GitHub Actions, where the shops are reachable. It corrected my first guesses: Shajgoj's shop is not WooCommerce.
 
 | Shop | Category | Result | Best collection method |
 | --- | --- | --- | --- |
