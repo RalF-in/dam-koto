@@ -23,11 +23,14 @@ jobs:
           RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           RAW_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          pick() { printf '%s\n' "$1" | sed -E 's/^[[:space:]]*([A-Za-z_]+[[:space:]]*[=:][[:space:]]*)?//; s/^Bearer[[:space:]]+//; s/[[:space:]"]+//g' | grep -E "$2" | head -1; }
+          # Cloudflare's token page shows a two-line curl test command with the token after
+          # "Authorization: Bearer"; if that was pasted, take the token out of it.
+          printf '%s\n' "$RAW_TOKEN" | grep -qi bearer && echo "token secret contains a 'Bearer' line"
+          printf '%s\n' "$RAW_TOKEN" | grep -qi curl && echo "token secret contains a curl command"
           echo "token secret: $(printf '%s\n' "$RAW_TOKEN" | grep -c .) non-empty line(s)"
-          echo "account secret: $(printf '%s\n' "$RAW_ACCOUNT" | grep -c .) non-empty line(s)"
-          tok=$(pick "$RAW_TOKEN" '^[A-Za-z0-9_-]{30,}$')
-          acc=$(pick "$RAW_ACCOUNT" '^[0-9a-f]{32}$')
+          tok=$(printf '%s\n' "$RAW_TOKEN" | grep -oE 'Bearer[[:space:]]+[A-Za-z0-9_-]{30,}' | awk '{print $2}' | head -1)
+          [ -n "$tok" ] || tok=$(printf '%s\n' "$RAW_TOKEN" | grep -oE '[A-Za-z0-9_-]{36,}' | head -1)
+          acc=$(printf '%s\n' "$RAW_ACCOUNT" | grep -oE '[0-9a-fA-F]{32}' | head -1)
           [ -n "$tok" ] || { echo "::error::CLOUDFLARE_API_TOKEN has no line that looks like an API token"; exit 1; }
           [ -n "$acc" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID has no line that looks like a 32-character account ID"; exit 1; }
           echo "::add-mask::$tok"; echo "::add-mask::$acc"
