@@ -1,8 +1,6 @@
 name: Shop overlap (M1)
 on:
   workflow_dispatch:
-  push:
-    paths: ["scrapers/overlap.py", ".github/workflows/overlap.yml"]
 jobs:
   overlap:
     runs-on: ubuntu-latest

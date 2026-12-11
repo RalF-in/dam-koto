@@ -1,8 +1,6 @@
 name: Scrape sample (M1)
 on:
   workflow_dispatch:
-  push:
-    paths: ["scrapers/*.py", ".github/workflows/scrape-sample.yml"]
 jobs:
   sample:
     runs-on: ubuntu-latest
