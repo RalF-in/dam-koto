@@ -64,11 +64,20 @@ jobs:
         run: |
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
           echo "Live at $url" | tee -a "$GITHUB_STEP_SUMMARY"
-          for path in / "/search?q=sunscrin" /deals /c/skincare; do
-            for i in 1 2 3 4 5; do
-              code=$(curl -s -o /tmp/page.html -w '%{http_code}' "$url$path") && [ "$code" = 200 ] && break
-              sleep 5
+          get() {  # retry for up to ~6 minutes: a new workers.dev subdomain takes a while to resolve
+            for i in $(seq 1 36); do
+              code=$(curl -s -o /tmp/page.html -w '%{http_code} %{time_total}s' "$url$1") && [ "${code%% *}" = 200 ] && return 0
+              sleep 10
             done
-            echo "$path -> $code" | tee -a "$GITHUB_STEP_SUMMARY"
-            [ "$code" = 200 ] || { head -c 2000 /tmp/page.html; exit 1; }
-          done
+            return 1
+          }
+          check() {
+            if get "$1"; then
+              echo "$1 -> $code, $(grep -o 'class="result"' /tmp/page.html | wc -l) result rows, title: $(grep -oE '<title>[^<]*' /tmp/page.html | head -1 | cut -c8-)" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$1 -> $code" | tee -a "$GITHUB_STEP_SUMMARY"; head -c 3000 /tmp/page.html; exit 1
+            fi
+          }
+          check /
+          prod=$(grep -oE 'href="/p/[^"]+' /tmp/page.html | head -1 | cut -c7-)
+          for path in "/search?q=sunscrin" "/search?q=%E0%A6%AB%E0%A7%87%E0%A6%B8%E0%A6%93%E0%A7%9F%E0%A6%BE%E0%A6%B6" /deals /c/skincare "$prod"; do check "$path"; done
