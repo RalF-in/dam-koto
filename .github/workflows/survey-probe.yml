@@ -1,0 +1,19 @@
+name: Survey probe (one-off)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-0adz26]
+    paths: [".github/workflows/survey-probe.yml", "scrapers/survey/probe.py"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - run: python scrapers/survey/probe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: probe-results, path: probe_results.json }
