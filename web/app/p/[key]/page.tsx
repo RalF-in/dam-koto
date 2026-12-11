@@ -108,6 +108,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         {d.checkedAt && t.checked(fmtDate(d.checkedAt, lang))}
       </p>
 
+      {(similar.length > 0 || budget || !["skincare", "other", "personal", "men", "baby"].includes(item.ptype)) && (<>
       <div className="head reveal" id="similar">
         <div><h2>{t.similar}</h2><p className="note">{t.similarNote}</p></div>
       </div>
@@ -126,6 +127,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
       ) : (
         <p className="notice">{budget ? t.budgetNone : "—"}</p>
       )}
+      </>)}
       <p className="foot">{t.foot}</p>
     </main>
   );
