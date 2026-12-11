@@ -6,6 +6,8 @@ from psycopg.types.json import Jsonb
 SHOPS = {
     "shajgoj": ("Shajgoj", "https://shop.shajgoj.com"),
     "beautybooth": ("Beautybooth BD", "https://beautybooth.com.bd"),
+    "pixie": ("Pixie La Bella", "https://pixielabellabangladesh.com"),
+    "koreanshop": ("Korean Shop BD", "https://koreanshopbd.com"),
 }
 
 

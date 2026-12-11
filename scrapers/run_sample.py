@@ -1,17 +1,17 @@
 """Fetch and parse a small sample from each shop. Prints parse results and failure counts."""
 import json, random, sys
-import shajgoj, beautybooth
+import shajgoj, beautybooth, pixie, koreanshop
 from common import fetch
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 30
-for mod in (shajgoj, beautybooth):
+for mod in (shajgoj, beautybooth, pixie, koreanshop):
     urls = mod.product_urls()
     random.seed(7)
     sample = random.sample(urls, min(N, len(urls)))
     ok, fail, recs = 0, [], []
     for u in sample:
         try:
-            recs.append(mod.parse(u, fetch(u))); ok += 1
+            recs.append(mod.parse(u, getattr(mod, "load", fetch)(u))); ok += 1
         except Exception as e:
             fail.append([u, str(e)[:120]])
     fields = ["title", "brand", "sku", "barcode", "regular_price", "sale_price", "in_stock", "rating", "image_url", "description_excerpt"]
