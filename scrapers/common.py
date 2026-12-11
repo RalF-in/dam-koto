@@ -8,11 +8,21 @@ _s = requests.Session()
 _s.headers["User-Agent"] = UA
 
 
-def fetch(url):
-    time.sleep(DELAY)
-    r = _s.get(url, timeout=30)
-    r.raise_for_status()
-    return r.text
+def fetch(url, tries=3):
+    """Polite GET with a delay and up to 3 tries (waits 5s, then 15s, after a timeout or server error)."""
+    for attempt in range(tries):
+        time.sleep(DELAY)
+        try:
+            r = _s.get(url, timeout=30)
+            if r.status_code >= 500 and attempt < tries - 1:
+                time.sleep(5 * 3 ** attempt)
+                continue
+            r.raise_for_status()
+            return r.text
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * 3 ** attempt)
 
 
 def sitemap_locs(xml):

@@ -1,8 +1,6 @@
 name: Match products
 on:
   workflow_dispatch:
-  push:
-    paths: ["scrapers/match.py", "scrapers/normalize.py", "db/migrations/**", ".github/workflows/match.yml"]
 jobs:
   match:
     runs-on: ubuntu-latest
