@@ -3,8 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       limit: { description: "Max products per shop (0 = all)", default: "0" }
-  push:
-    paths: ["scrapers/crawl.py", "scrapers/db.py", ".github/workflows/crawl.yml"]
+  schedule:
+    - cron: "0 22 * * *"   # 04:00 Dhaka time
 jobs:
   crawl:
     runs-on: ubuntu-latest
@@ -12,6 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { shop: [shajgoj, beautybooth] }
+    concurrency:
+      group: crawl-${{ matrix.shop }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
