@@ -172,7 +172,7 @@ html[lang=bn] .intro h1{font-family:"Tiro Bangla",var(--font-serif);font-weight:
 .search input:focus-visible{outline-offset:-4px}
 .search svg{position:absolute;z-index:1;left:18px;top:50%;transform:translateY(-50%);pointer-events:none}
 .tries{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin-top:var(--space-sm);align-items:center}
-.tries>span{font-size:.875rem;color:var(--color-muted)}
+.tries>span{font-size:.875rem;color:var(--color-muted);flex-basis:100%}
 .chip{min-height:36px;padding:var(--space-2xs) var(--space-sm);border:1px solid var(--color-edge);border-radius:999px;background:var(--color-glass);box-shadow:var(--raise-sm);font-size:.875rem;position:relative}
 .chip::after{content:"";position:absolute;inset:-5px 0}
 .chip[aria-pressed=true]{background:var(--color-ink);color:var(--color-on-ink);border-color:var(--color-ink)}
@@ -391,12 +391,12 @@ button.pic{border:0;padding:0;width:100%;cursor:pointer;font:inherit}
       <form class="search" id="sform" role="search">
         <label class="sr" for="q" data-t="searchlabel">Search products</label>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search in English, বাংলা or Banglish" data-tp="placeholder">
+        <input id="q" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Search in English or বাংলা" data-tp="placeholder">
       </form>
-      <div class="tries"><span data-t="try">Try</span>
-        <button class="chip lift" type="button" data-try="sunscrin">sunscrin</button>
-        <button class="chip lift" type="button" data-try="ফেসওয়াশ">ফেসওয়াশ</button>
-        <button class="chip lift" type="button" data-try="lipstik">lipstik</button>
+      <div class="tries"><span data-t="try">Typos are fine. Try</span>
+        <button class="chip lift" type="button" data-try="sunscrin">“sunscrin”</button>
+        <button class="chip lift" type="button" data-try="ফেসওয়াশ">“ফেসওয়াশ”</button>
+        <button class="chip lift" type="button" data-try="lipstik">“lipstik”</button>
       </div>
     </section>
 
@@ -491,7 +491,7 @@ const tk=n=>dg(tkw(n));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const T={
- en:{h1:"Who has it cheapest today?",searchlabel:"Search products",placeholder:"Search in English, বাংলা or Banglish",try:"Try",drops:"Dropped today",across:"Across Shajgoj, Beautybooth and Daraz Mall",bestnote:"Best total inside Dhaka, cash on delivery",multi:"Sold by more than one shop",foot:"Prototype with sample prices and delivery fees. Product photos arrive with the shop data; until then each picture is a stand-in.",textsize:"Text size",contrast:"High contrast",still:"Pause background motion",browse:"Browse",
+ en:{h1:"Who has it cheapest today?",searchlabel:"Search products",placeholder:"Search in English or বাংলা",try:"Typos are fine. Try",drops:"Dropped today",across:"Across Shajgoj, Beautybooth and Daraz Mall",bestnote:"Best total inside Dhaka, cash on delivery",multi:"Sold by more than one shop",foot:"Prototype with sample prices and delivery fees. Product photos arrive with the shop data; until then each picture is a stand-in.",textsize:"Text size",contrast:"High contrast",still:"Pause background motion",browse:"Browse",
   back:"Back",menu:"Menu",smaller:"Smaller text",larger:"Larger text",prev:"Previous",next:"Next",deck:"Price drops, swipe sideways",toDark:"Switch to dark theme",toLight:"Switch to light theme",
   cats:{All:"All",Skincare:"Skincare",Sunscreen:"Sunscreen",Makeup:"Makeup",Hair:"Hair"},
   all:"All products",results:q=>`Results for “${q}”`,shops:n=>n===1?"1 shop":`${n} shops`,at:s=>`at ${s}`,
@@ -506,7 +506,7 @@ const T={
   official:b=>`Every shop here is an official stockist of ${b} as far as we know. Prices checked this morning (sample data).`,
   similar:"Similar for less",similarNote:"Same category, lower best total",pause:"Tap to pause",play:"Paused, tap to play",chartLabel:"Price history for each shop",
   foot2:"Prototype with sample prices and delivery fees.",brand:"Dam Koto",brand2:"দাম কত",showall:n=>`Show all ${n}`,best:"BEST PRICE",receipt:"total"},
- bn:{h1:"আজ সবচেয়ে কম দামে কে দিচ্ছে?",searchlabel:"পণ্য খুঁজুন",placeholder:"বাংলা, English বা Banglish-এ খুঁজুন",try:"লিখে দেখুন",drops:"আজ দাম কমেছে",across:"Shajgoj, Beautybooth ও Daraz Mall মিলিয়ে",bestnote:"ঢাকার ভেতরে, ক্যাশ অন ডেলিভারিতে সবচেয়ে কম মোট দাম",multi:"একাধিক দোকানে পাওয়া যায়",foot:"নমুনা দাম ও ডেলিভারি খরচ দিয়ে তৈরি প্রোটোটাইপ। দোকানের ডেটার সাথে আসল ছবি আসবে, ততদিন প্রতিটি ছবি একটি প্রতীক।",textsize:"লেখার আকার",contrast:"হাই কনট্রাস্ট",still:"পেছনের নড়াচড়া থামান",browse:"ক্যাটাগরি",
+ bn:{h1:"আজ সবচেয়ে কম দামে কে দিচ্ছে?",searchlabel:"পণ্য খুঁজুন",placeholder:"বাংলা বা English-এ খুঁজুন",try:"বানান ভুল হলেও চলবে। লিখে দেখুন",drops:"আজ দাম কমেছে",across:"Shajgoj, Beautybooth ও Daraz Mall মিলিয়ে",bestnote:"ঢাকার ভেতরে, ক্যাশ অন ডেলিভারিতে সবচেয়ে কম মোট দাম",multi:"একাধিক দোকানে পাওয়া যায়",foot:"নমুনা দাম ও ডেলিভারি খরচ দিয়ে তৈরি প্রোটোটাইপ। দোকানের ডেটার সাথে আসল ছবি আসবে, ততদিন প্রতিটি ছবির জায়গায় একটি নমুনা ছবি থাকবে।",textsize:"লেখার আকার",contrast:"হাই কনট্রাস্ট",still:"পেছনের নড়াচড়া থামান",browse:"ক্যাটাগরি",
   back:"পেছনে",menu:"মেনু",smaller:"লেখা ছোট",larger:"লেখা বড়",prev:"আগের",next:"পরের",deck:"দাম কমার তালিকা, পাশে সরান",toDark:"ডার্ক থিম",toLight:"লাইট থিম",
   cats:{All:"সব",Skincare:"ত্বকের যত্ন",Sunscreen:"সানস্ক্রিন",Makeup:"মেকআপ",Hair:"চুল"},
   all:"সব পণ্য",results:q=>`“${q}”-এর ফলাফল`,shops:n=>`${dg(n)}টি দোকান`,at:s=>`${s}-এ`,
