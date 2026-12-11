@@ -9,7 +9,8 @@ def product_urls(limit=None):
     out = []
     for sm in sitemap_locs(fetch(BASE + "/sitemap.xml")):
         if "sitemap-products" in sm:
-            out += [u for u in sitemap_locs(fetch(sm)) if "/product/" in u]
+            # the sitemap double-encodes Bangla slugs (%25e0...), which 404s; decode one level
+            out += [u.replace("%25", "%") for u in sitemap_locs(fetch(sm)) if "/product/" in u]
             if limit and len(out) >= limit:
                 break
     return out[:limit] if limit else out
