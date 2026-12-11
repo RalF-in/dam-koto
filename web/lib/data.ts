@@ -83,10 +83,12 @@ export async function searchItems(a: SearchArgs): Promise<{ items: Item[]; total
   if (a.multi) where.push("i.shop_count > 1");
   const scores: string[] = [];
   for (const t of tokens) {
+    // LIKE and <% can both use the trigram index (bitmap OR); ptype uses its btree index
     const k = p(t);
+    const like = p("%" + t.replace(/[\\%_]/g, (c) => "\\" + c) + "%");
     const ty = TYPE_WORDS[t] ? ` or i.ptype = ${p(TYPE_WORDS[t])}` : "";
-    where.push(`(strpos(i.search_text, ${k}) > 0 or ${k} <% i.search_text${ty})`);
-    scores.push(`(case when strpos(i.search_text, ${k}) > 0 then 1 else word_similarity(${k}, i.search_text) end)`);
+    where.push(`(i.search_text like ${like} or ${k} <% i.search_text${ty})`);
+    scores.push(`(case when i.search_text like ${like} then 1 else word_similarity(${k}, i.search_text) end)`);
   }
   if (tokens.length) scores.push(`(case when lower(coalesce(i.brand,'')) like ${p(tokens[0] + "%")} then 0.5 else 0 end)`);
   const score = scores.length ? scores.join(" + ") : "0";
