@@ -4,7 +4,7 @@ import json, re, time
 import requests
 from rapidfuzz import fuzz, process
 
-UA = "DuperMartSpike/0.1 (price comparison research; contact via github.com/RalF-in/duper-mart)"
+UA = "DamKotoSpike/0.1 (price comparison research; contact via github.com/RalF-in/dam-koto)"
 s = requests.Session(); s.headers["User-Agent"] = UA
 
 
