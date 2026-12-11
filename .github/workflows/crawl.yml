@@ -1,0 +1,26 @@
+name: Crawl shops into Neon
+on:
+  workflow_dispatch:
+    inputs:
+      limit: { description: "Max products per shop (0 = all)", default: "0" }
+  schedule:
+    - cron: "0 22 * * *"   # 04:00 Dhaka time
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: { shop: [shajgoj, beautybooth] }
+    concurrency:
+      group: crawl-${{ matrix.shop }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests "psycopg[binary]"
+      - run: python scrapers/crawl.py ${{ matrix.shop }} --limit ${{ github.event.inputs.limit || 0 }}
+        env:
+          PYTHONPATH: scrapers
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
