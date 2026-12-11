@@ -95,6 +95,11 @@ Design work waits for Al's taste answers. Features are grouped by when they ship
 | Official-seller note | Says whether the shop is the brand's authorized seller, an importer, or unstated | Seller or authenticity text the shop publishes, labelled "as stated by the shop" |
 | Total cost with delivery | Price plus delivery fee inside and outside Dhaka, free-delivery thresholds, cash on delivery availability | Per-shop delivery rules, collected from shop pages once and stored in a `shop_delivery` table; per-product free-shipping flags (Shajgoj already has one) |
 | Bangla and English search, including Banglish | Finds "লিপস্টিক", "lipstick" and "lipstik" alike | Product titles, brand names, a transliteration and synonym list we build |
+| "Similar for less" on every product page | Lists products from other shops with the same type, brand tier and size, ranked by price per unit. Matters because most products are sold by only one shop. | Size and unit parsed reliably (ml, g, pieces), product type from the category path and title, a brand-tier label we assign by hand to start |
+| Price per ml or gram | Shown on every listing, so different sizes can be compared | `size_value` and `size_unit` on every listing, parsed from the size field or the title (for example "30ml", "23gm", "2 x 50g") and checked by tests |
+| Deals feed | All current discounts across shops, sorted by real savings (after the fake-discount check), not by the shop's claimed percent | Regular price, sale price and their history; sale end dates where published |
+
+Single-shop products are normal, not a gap. Each gets a full page labelled "Only at [shop]", with price history and similar alternatives. Adding a third and fourth cosmetics shop early raises the number of products with two or more prices, so the shop shortlist stays open after launch.
 
 ### Soon after launch
 
