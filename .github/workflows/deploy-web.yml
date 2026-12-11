@@ -11,19 +11,35 @@ jobs:
     timeout-minutes: 20
     defaults: { run: { working-directory: web } }
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Read the Cloudflare secrets
+        # Tolerates a secret pasted with extra lines, spaces or a NAME= prefix:
+        # takes the line that looks like the value and says which one it used.
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RAW_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pick() { printf '%s\n' "$1" | sed -E 's/^[[:space:]]*([A-Za-z_]+[[:space:]]*[=:][[:space:]]*)?//; s/^Bearer[[:space:]]+//; s/[[:space:]"]+//g' | grep -E "$2" | head -1; }
+          echo "token secret: $(printf '%s\n' "$RAW_TOKEN" | grep -c .) non-empty line(s)"
+          echo "account secret: $(printf '%s\n' "$RAW_ACCOUNT" | grep -c .) non-empty line(s)"
+          tok=$(pick "$RAW_TOKEN" '^[A-Za-z0-9_-]{30,}$')
+          acc=$(pick "$RAW_ACCOUNT" '^[0-9a-f]{32}$')
+          [ -n "$tok" ] || { echo "::error::CLOUDFLARE_API_TOKEN has no line that looks like an API token"; exit 1; }
+          [ -n "$acc" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID has no line that looks like a 32-character account ID"; exit 1; }
+          echo "::add-mask::$tok"; echo "::add-mask::$acc"
+          { echo "CLOUDFLARE_API_TOKEN=$tok"; echo "CLOUDFLARE_ACCOUNT_ID=$acc"; } >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       - run: npx tsc --noEmit
       - run: npx opennextjs-cloudflare build
       - name: Deploy to Cloudflare Workers
-        run: npx opennextjs-cloudflare deploy 2>&1 | tee /tmp/deploy.log
+        run: |
+          npx opennextjs-cloudflare deploy 2>&1 | tee /tmp/deploy.log
+          if grep -q "ERROR" /tmp/deploy.log; then exit 1; fi
       - name: Set DATABASE_URL secret on the Worker
         run: printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL
         env:
