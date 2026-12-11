@@ -82,6 +82,39 @@ Both scrapers parsed 30 of 30 random real products with no failures (code in `sc
 
 Open before a full crawl: Beautybooth prices look low for some items (Cosrx essence 30ml at ৳750), so confirm they are per-variant and current. Also pick where the data lives: a free Supabase or Neon Postgres, which needs your account.
 
+## Feature roadmap (approved 2026-12-11)
+
+Design work waits for Al's taste answers. Features are grouped by when they ship.
+
+### Launch (M3)
+
+| Feature | What it does | Data the crawler must capture |
+| --- | --- | --- |
+| Price history chart and "lowest in 30 days" badge | Shows each shop's price over time on the product page | Price snapshots from day one (already stored) |
+| Fake-discount check | Flags a "sale" where the price was raised shortly before the discount. Our standout feature. | Price history, plus the shop's claimed old price and sale dates. We show the facts (the price on each date) and a neutral note, not an accusation, to stay accurate and low-risk. |
+| Official-seller note | Says whether the shop is the brand's authorized seller, an importer, or unstated | Seller or authenticity text the shop publishes, labelled "as stated by the shop" |
+| Total cost with delivery | Price plus delivery fee inside and outside Dhaka, free-delivery thresholds, cash on delivery availability | Per-shop delivery rules, collected from shop pages once and stored in a `shop_delivery` table; per-product free-shipping flags (Shajgoj already has one) |
+| Bangla and English search, including Banglish | Finds "লিপস্টিক", "lipstick" and "lipstik" alike | Product titles, brand names, a transliteration and synonym list we build |
+
+### Soon after launch
+
+- Price-drop alerts by email, Messenger or WhatsApp. Needs simple accounts, so this is when sign-in gets added.
+- Wishlist.
+- Weekly deals digest, formatted for sharing in Facebook groups.
+- Sale pages for Eid and Pohela Boishakh.
+
+### Later
+
+- Cheaper alternatives (dupes) for a product.
+- Skin-type filter. Needs ingredient lists, which Shajgoj already gives for many products.
+- Coupon codes. Needs a reliable source, and a plan for expired codes.
+
+### Effects on earlier plans
+
+- The schema gains `shop_delivery` (fee inside Dhaka, fee outside, free-delivery threshold, COD flag, last checked) and a seller-status field on `listings`.
+- Price history is now part of the launch, so no snapshot may ever be deleted.
+- Messenger and WhatsApp alerts depend on their official business APIs and terms. Check before promising them.
+
 ## Phase 0: the technical spike (week 1)
 
 The spike answers five questions in about a week and ends with a written go or no-go. Output: a short report plus a throwaway script that fetches 50 products from each shop.
