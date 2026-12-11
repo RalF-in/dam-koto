@@ -1,4 +1,4 @@
-# Duper Mart: Plan from Spike to Public Launch
+# Dam Koto: Plan from Spike to Public Launch
 
 Published copy: https://claude.ai/artifact/LdhTzZhq7trJDpE6pVZwxq (as of 2026-12-08)
 
@@ -108,9 +108,9 @@ Single-shop products are normal, not a gap. Each gets a full page labelled "Only
 - Weekly deals digest, formatted for sharing in Facebook groups.
 - Sale pages for Eid and Pohela Boishakh.
 - **Basket compare.** Pick several products and see the cheapest single shop, or the best split across shops, for the whole cart with delivery included. With 2 to 3 shops the best split can be found by trying every combination, so no complex optimizer is needed. It depends on the delivery rules table, stock status, and each shop's free-delivery threshold.
-- **Ask Duper.** A natural-language finder, for example "best sunscreen under ৳1000 for oily skin". Design: an LLM turns the question into filters (category, price limit, skin type, brand), our database finds and ranks real products, and the LLM writes a short explanation from those rows only. It never invents products or prices.
+- **Ask Dam Koto.** A natural-language finder, for example "best sunscreen under ৳1000 for oily skin". Design: an LLM turns the question into filters (category, price limit, skin type, brand), our database finds and ranks real products, and the LLM writes a short explanation from those rows only. It never invents products or prices.
   - **Guardrails:** recommend only products in our catalog and show their shop prices; refuse medical claims and say "check with a dermatologist" for skin conditions; cap questions per visitor per day and cap total daily spend; log questions to improve search, with no personal data.
-  - **Cost rule (decided 2026-12-11):** keep it free. Ask Duper is built only if a free AI service or API can be integrated; otherwise it stays on hold. Before building I check candidates such as the free tiers of Google's Gemini API, Cloudflare Workers AI and Groq, and confirm for each that the terms allow commercial use, whether prompts may be used for training, the daily limits, and that the free tier is not likely to vanish. If none qualifies, a no-AI version still ships: ordinary search with filters such as category, price limit and brand, typed or chosen from menus. It comes after the matcher and price-per-unit are solid.
+  - **Cost rule (decided 2026-12-11):** keep it free. Ask Dam Koto is built only if a free AI service or API can be integrated; otherwise it stays on hold. Before building I check candidates such as the free tiers of Google's Gemini API, Cloudflare Workers AI and Groq, and confirm for each that the terms allow commercial use, whether prompts may be used for training, the daily limits, and that the free tier is not likely to vanish. If none qualifies, a no-AI version still ships: ordinary search with filters such as category, price limit and brand, typed or chosen from menus. It comes after the matcher and price-per-unit are solid.
 
 ### Later
 

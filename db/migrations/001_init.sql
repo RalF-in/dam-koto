@@ -1,4 +1,4 @@
--- Duper Mart schema v1. Category-generic: cosmetics first, any product type later.
+-- Dam Koto schema v1. Category-generic: cosmetics first, any product type later.
 create table shops (
   id serial primary key,
   slug text unique not null,

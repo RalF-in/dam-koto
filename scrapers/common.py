@@ -2,7 +2,7 @@
 import json, re, time
 import requests
 
-UA = "DuperMartBot/0.1 (price comparison; contact via github.com/RalF-in/duper-mart)"
+UA = "DamKotoBot/0.1 (price comparison; contact via github.com/RalF-in/dam-koto)"
 DELAY = 2.0
 _s = requests.Session()
 _s.headers["User-Agent"] = UA
