@@ -2,7 +2,7 @@ name: Crawl shops into Neon
 on:
   workflow_dispatch:
     inputs:
-      limit: { description: "Max products per shop (0 = all)", default: "40" }
+      limit: { description: "Max products per shop (0 = all)", default: "0" }
   push:
     paths: ["scrapers/crawl.py", "scrapers/db.py", ".github/workflows/crawl.yml"]
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install requests "psycopg[binary]"
-      - run: python scrapers/crawl.py ${{ matrix.shop }} --limit ${{ github.event.inputs.limit || 40 }}
+      - run: python scrapers/crawl.py ${{ matrix.shop }} --limit ${{ github.event.inputs.limit || 0 }}
         env:
           PYTHONPATH: scrapers
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
