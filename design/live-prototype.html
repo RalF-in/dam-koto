@@ -4,78 +4,86 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Duper Mart live prototype</title>
-<meta name="claude:search" content="A working phone prototype of Duper Mart, a price comparison app for branded cosmetics shops. You search in English, Bangla or Banglish, open a product, and watch shops re-rank by total cost as you change delivery area, payment and quantity, then scrub a price history chart. Marigold and ink colours, tall condensed price numerals.">
+<meta name="claude:search" content="A working phone prototype of Duper Mart, a price comparison app for branded cosmetics shops. You search in English, Bangla or Banglish, open a product, and watch shops re-rank by total cost as you change delivery area, payment and quantity, then scrub a price history chart. Greige and ink-wash colours with a soft neumorphic look and a frosted glass look, tall condensed price numerals.">
 <meta name="description" content="Search a product once and see which shop is cheapest after delivery.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&family=Hanken+Grotesk:wght@400;700&family=Anek+Bangla:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* Hallmark v2.0.0 · theme: custom · idea: "the shops race on your real total, and you watch them settle" · vibe: "market board, quick, warm, honest numbers" · shape: app screen · scope: app · paper: warm white / ink brown-black / field marigold · posture: committed (marigold header and winner row) · faces: Antonio (prices, wordmark), Hanken Grotesk (body), Anek Bangla (Bangla glyphs) · axes: light/condensed-heavy/warm · signature: shop rows re-rank live by total cost, winner fills marigold · deal: none (custom by request) */
+/* Hallmark v2.0.0 · theme: custom · idea: "the shops race on your real total, and you watch them settle" · vibe: "quiet greige, ink wash, honest numbers" · shape: app screen · scope: app · paper: greige / ink-wash blue-black · posture: restrained (ink marks the winner) · looks: soft (neumorphic) and glass, switchable · faces: Antonio (prices, wordmark), Hanken Grotesk (body), Anek Bangla (Bangla glyphs) · axes: light/condensed-heavy/warm · signature: shop rows re-rank live by total cost, winner fills ink · deal: none (custom by request) */
 /* critique: earlier looks were static posters; this one is a tool that moves only when a number changes. Motion is state. */
 /* waive 37: Anek Bangla only renders Bangla glyphs the Latin faces lack. */
 :root{
   color-scheme:light dark;
-  --color-paper:light-dark(oklch(97.6% 0.008 70),oklch(17% 0.012 60));
-  --color-paper-2:light-dark(oklch(94.2% 0.013 70),oklch(22% 0.014 60));
-  --color-paper-3:light-dark(oklch(90.5% 0.016 70),oklch(27% 0.016 60));
-  --color-ink:light-dark(oklch(21% 0.022 50),oklch(95% 0.01 70));
-  --color-muted:light-dark(oklch(44% 0.02 50),oklch(74% 0.015 70));
-  --color-rule:light-dark(oklch(86% 0.014 70),oklch(33% 0.014 60));
-  --color-field:oklch(78% 0.155 66);
-  --color-field-deep:oklch(70% 0.16 58);
-  --color-field-ink:oklch(21% 0.03 50);
-  --color-signal:light-dark(oklch(48% 0.15 45),oklch(80% 0.14 64));
-  --color-focus:light-dark(oklch(50% 0.2 40),oklch(82% 0.17 66));
-  --color-line-2:light-dark(oklch(62% 0.02 50),oklch(60% 0.015 70));
+  --color-paper:light-dark(oklch(91.5% 0.011 75),oklch(23% 0.008 250));
+  --color-paper-2:light-dark(oklch(89% 0.012 75),oklch(26% 0.009 250));
+  --color-paper-3:light-dark(oklch(86% 0.013 75),oklch(30% 0.01 250));
+  --color-ink:light-dark(oklch(24% 0.014 250),oklch(92% 0.008 75));
+  --color-muted:light-dark(oklch(44% 0.012 250),oklch(72% 0.01 75));
+  --color-rule:light-dark(oklch(82% 0.012 75),oklch(34% 0.01 250));
+  --color-field:light-dark(oklch(26% 0.016 250),oklch(90% 0.01 75));
+  --color-field-deep:light-dark(oklch(56% 0.03 245),oklch(70% 0.03 240));
+  --color-field-ink:light-dark(oklch(94% 0.008 75),oklch(22% 0.012 250));
+  --color-signal:light-dark(oklch(40% 0.04 245),oklch(82% 0.03 240));
+  --color-focus:light-dark(oklch(45% 0.12 245),oklch(80% 0.1 240));
+  --color-line-2:light-dark(oklch(70% 0.012 75),oklch(52% 0.01 250));
+  --color-hi:light-dark(oklch(98% 0.006 75),oklch(30% 0.01 250));
+  --color-lo:light-dark(oklch(78% 0.016 70),oklch(15% 0.01 250));
+  --color-glass:light-dark(oklch(97% 0.006 75 / .5),oklch(30% 0.01 250 / .45));
+  --color-glass-edge:light-dark(oklch(99% 0.004 75 / .7),oklch(80% 0.01 250 / .14));
+  --color-wash-1:light-dark(oklch(45% 0.03 245 / .28),oklch(55% 0.04 245 / .3));
+  --color-wash-2:light-dark(oklch(70% 0.03 60 / .35),oklch(40% 0.03 60 / .35));
   --font-figure:"Antonio","Arial Narrow",sans-serif;
+  --radius-lg:22px;
   --font-body:"Hanken Grotesk","Anek Bangla",ui-sans-serif,sans-serif;
   --ease-out:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.55,0,1,.45);--ease-in-out:cubic-bezier(.65,0,.35,1);
   --dur-micro:120ms;--dur-short:220ms;--dur-long:420ms;
   --space-2xs:4px;--space-xs:8px;--space-sm:12px;--space-md:16px;--space-lg:24px;--space-xl:40px;
   --radius:14px;--radius-sm:10px;
-  --row-h:84px;
-  --color-hover:oklch(21% 0.03 50 / .1);
-  --color-input:oklch(98.5% 0.006 70);
-  --color-input-ink:oklch(21% 0.022 50);
-  --color-win-muted:oklch(30% 0.03 50);
-  --shadow-edge:0 0 0 1px oklch(30% 0.01 60 / .08);
+  --row-h:88px;
+  --color-hover:light-dark(oklch(24% 0.014 250 / .06),oklch(92% 0.008 75 / .08));
+  --color-input:var(--color-paper);
+  --color-input-ink:var(--color-ink);
+  --color-win-muted:light-dark(oklch(80% 0.01 75),oklch(36% 0.012 250));
+  --shadow-edge:0 0 0 1px oklch(30% 0.01 250 / .08);
   --space-3xs:2px;
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{overflow-x:clip}
-body{margin:0;background:var(--color-field);color:var(--color-ink);font:16px/1.5 var(--font-body);font-synthesis:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--color-paper-3);color:var(--color-ink);font:16px/1.5 var(--font-body);font-synthesis:none;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{margin:0;text-wrap:balance;overflow-wrap:break-word;min-width:0}
 p{margin:0;text-wrap:pretty}
 button,input,a{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
 .num{font-family:var(--font-figure);font-variant-numeric:tabular-nums lining-nums;letter-spacing:0}
-.app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--color-paper);position:relative;overflow-x:clip}
+.app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--color-paper);transition:background-color var(--dur-long) var(--ease-out);position:relative;overflow-x:clip}
 .note{font-size:13px;color:var(--color-muted)}
 
 /* top bar */
-.bar{position:sticky;top:0;z-index:300;background:var(--color-field);color:var(--color-field-ink);display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-sm) var(--space-md);min-height:60px}
-.mark{font-family:var(--font-figure);font-weight:700;font-size:26px;line-height:1;text-transform:uppercase;text-decoration:none}
+.bar{position:sticky;top:0;z-index:300;background:var(--color-paper);color:var(--color-ink);display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-sm) var(--space-md);min-height:60px}
+.mark{white-space:nowrap;font-family:var(--font-figure);font-weight:700;font-size:24px;letter-spacing:.02em;line-height:1;text-transform:uppercase;text-decoration:none}
 .mark span{font-family:"Anek Bangla",var(--font-body);font-weight:700;font-size:15px;text-transform:none;margin-left:var(--space-xs)}
 .back{display:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;align-items:center;justify-content:center;margin-left:calc(var(--space-sm) * -1);transition:background-color var(--dur-short) var(--ease-out)}
 .back:hover{background:var(--color-hover)}
 .app[data-view=product] .back{display:inline-flex}
+.app[data-view=product] .mark span{display:none}
 
 /* views */
 #product{display:none;min-height:calc(100vh - 60px)}
 .app[data-view=product] #product{display:block}
-.app[data-view=product] #home{display:none}
+.app[data-view=product] #homeview{display:none}
 
 /* home */
-.search-band{background:var(--color-field);color:var(--color-field-ink);padding:var(--space-xs) var(--space-md) var(--space-lg)}
-.search-band h1{font-family:var(--font-figure);font-weight:700;font-size:44px;line-height:1;text-transform:none;letter-spacing:-.005em;max-width:12ch}
+.search-band{color:var(--color-ink);padding:var(--space-xs) var(--space-md) var(--space-lg)}
+.search-band h1{font-family:var(--font-figure);font-weight:400;font-size:46px;line-height:1;text-transform:none;letter-spacing:-.005em;max-width:12ch}
 .search-band p{margin-top:var(--space-xs);font-size:16px}
 .search{position:relative;margin-top:var(--space-md)}
 .search label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.search input{width:100%;height:56px;border:2px solid var(--color-field-ink);border-radius:var(--radius);background:var(--color-input);color:var(--color-input-ink);padding:0 var(--space-md) 0 48px;font-size:17px}
+.search input{width:100%;height:56px;border:0;border-radius:var(--radius);background:var(--color-input);color:var(--color-input-ink);padding:0 var(--space-md) 0 48px;font-size:17px}
 .search input:focus-visible{outline-offset:-5px}
-.search svg{position:absolute;left:16px;top:18px;pointer-events:none;color:var(--color-input-ink)}
+.search svg{position:absolute;z-index:1;left:16px;top:18px;pointer-events:none;color:var(--color-input-ink)}
 .tries{display:flex;flex-wrap:wrap;gap:var(--space-xs);margin-top:var(--space-sm);align-items:center}
 .tries span{font-size:14px}
 .chip{min-height:36px;padding:0 var(--space-sm);border:1.5px solid currentColor;border-radius:999px;background:transparent;font-size:14px;transition:background-color var(--dur-short) var(--ease-out),transform var(--dur-micro) var(--ease-out);position:relative}
@@ -123,7 +131,7 @@ button{cursor:pointer}
 .p-head h1{font-size:20px;line-height:1.25}
 .p-head .pmeta{margin-top:var(--space-2xs);font-size:14px}
 .verdict{margin:0 var(--space-md);padding:var(--space-md);background:var(--color-paper-2);border-radius:var(--radius);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-xs) var(--space-md);align-items:end}
-.verdict .big{font-family:var(--font-figure);font-weight:700;font-size:64px;line-height:.9}
+.verdict .big{font-family:var(--font-figure);font-weight:400;font-size:64px;line-height:.9}
 .verdict .who{font-size:15px}
 .verdict .who b{display:block;font-size:18px}
 .badges{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--space-xs)}
@@ -185,6 +193,34 @@ button{cursor:pointer}
 .facts dd small{font-family:var(--font-body);font-size:13px;font-weight:400;color:var(--color-muted)}
 .official{margin:var(--space-md) var(--space-md) 0;font-size:14px;color:var(--color-muted)}
 
+
+/* look switch */
+.looks{margin-left:auto;width:132px}
+.looks.seg button{min-height:32px;font-size:13px}
+
+/* soft: neumorphic, light from top left */
+.app[data-look=soft]{--raise:-6px -6px 14px var(--color-hi),6px 6px 14px var(--color-lo);--press:inset 3px 3px 7px var(--color-lo),inset -3px -3px 7px var(--color-hi)}
+.app[data-look=soft] .search input{box-shadow:var(--press);border-radius:var(--radius-lg)}
+.app[data-look=soft] .verdict,.app[data-look=soft] .row,.app[data-look=soft] .only a{background:var(--color-paper);box-shadow:var(--raise);border-radius:var(--radius-lg)}
+.app[data-look=soft] .tile{box-shadow:var(--raise)}
+.app[data-look=soft] .seg{background:var(--color-paper);box-shadow:var(--press)}
+.app[data-look=soft] .chip,.app[data-look=soft] .step button,.app[data-look=soft] .go{border-color:transparent;box-shadow:var(--raise);background:var(--color-paper);transition:box-shadow var(--dur-short) var(--ease-out),transform var(--dur-micro) var(--ease-out)}
+.app[data-look=soft] .chip:active,.app[data-look=soft] .step button:active,.app[data-look=soft] .go:active,.app[data-look=soft] .cats .chip[aria-pressed=true]{box-shadow:var(--press);background:var(--color-paper);color:var(--color-ink)}
+.app[data-look=soft] .row.win{box-shadow:var(--press);color:var(--color-ink)}
+.app[data-look=soft] .row.win::before{opacity:0}
+.app[data-look=soft] .row.win .math{color:var(--color-muted)}
+.app[data-look=soft] .row.win .shop::after{content:"Cheapest";margin-left:var(--space-xs);font-size:12px;font-weight:400;padding:var(--space-3xs) var(--space-xs);border-radius:999px;background:var(--color-ink);color:var(--color-paper)}
+.app[data-look=soft] .badge.soft{border-color:transparent;box-shadow:var(--press)}
+
+/* glass: frosted panels over an ink wash */
+.app[data-look=glass]{background:radial-gradient(60% 40% at 15% 12%,var(--color-wash-1),transparent),radial-gradient(55% 45% at 90% 55%,var(--color-wash-2),transparent),radial-gradient(50% 35% at 20% 92%,var(--color-wash-1),transparent),var(--color-paper);background-attachment:fixed}
+.app[data-look=glass] .bar{background:var(--color-glass);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 1px 0 var(--color-glass-edge)}
+.app[data-look=glass] .search input,.app[data-look=glass] .verdict,.app[data-look=glass] .row,.app[data-look=glass] .only a,.app[data-look=glass] .seg,.app[data-look=glass] .chip,.app[data-look=glass] .step button{background:var(--color-glass);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--color-glass-edge);border-radius:var(--radius-lg)}
+.app[data-look=glass] .chip,.app[data-look=glass] .step button,.app[data-look=glass] .seg{border-radius:999px}
+.app[data-look=glass] .cats .chip[aria-pressed=true]{background:var(--color-ink);color:var(--color-paper)}
+.app[data-look=glass] .result a,.app[data-look=glass] .drop a{border-top-color:var(--color-glass-edge)}
+
+@media (min-width:600px){.app{box-shadow:var(--shadow-edge)}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes pop{from{opacity:0;transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){
@@ -196,15 +232,16 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
-<div class="app" id="app" data-view="home">
+<div class="app" id="app" data-view="home" data-look="soft">
   <header class="bar">
     <button class="back" id="back" type="button" aria-label="Back to search">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <a class="mark" href="#home" aria-label="Duper Mart home">Duper Mart<span>ডুপার মার্ট</span></a>
+    <div class="seg looks" role="group" aria-label="Look" style="--n:2;--k:0"><span class="thumb" aria-hidden="true"></span><button type="button" data-look="soft" aria-pressed="true">Soft</button><button type="button" data-look="glass" aria-pressed="false">Glass</button></div>
   </header>
 
-  <main id="home" class="view">
+  <main id="homeview" class="view">
     <section class="search-band">
       <h1>Who has it cheapest today?</h1>
       <p>One search across Shajgoj, Beautybooth and Daraz Mall, with delivery counted.</p>
@@ -283,7 +320,7 @@ for(const p of P){
 const tk=n=>"৳"+Math.round(n).toLocaleString("en-IN");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const tileStyle=p=>`background:oklch(86% 0.06 ${p.h});--tile-ink:oklch(24% 0.05 ${p.h});--tile-fit:${Math.min(1,7/p.brand.replace("The ","").length)}`;
+const tileStyle=p=>`background:oklch(84% 0.03 ${p.h});--tile-ink:oklch(26% 0.04 ${p.h});--tile-fit:${Math.min(1,7/p.brand.replace("The ","").length)}`;
 const tileText=p=>esc(p.brand.replace("The ",""));
 
 function total(p,k,o){
@@ -462,6 +499,10 @@ document.querySelectorAll("[data-try]").forEach(b=>b.addEventListener("click",()
   if(reduce){q.value=s;renderResults();return}
   let i=0;const typ=()=>{q.value=s.slice(0,++i);renderResults();if(i<s.length)setTimeout(typ,60)};typ();
 }));
+let look="soft";try{look=localStorage.getItem("dm-look")||"soft"}catch(e){}
+function setLook(l){look=l;$("#app").dataset.look=l;const g=$(".looks"),bs=[...g.querySelectorAll("button")];bs.forEach(b=>b.setAttribute("aria-pressed",b.dataset.look===l));g.style.setProperty("--k",bs.findIndex(b=>b.dataset.look===l));try{localStorage.setItem("dm-look",l)}catch(e){}}
+$(".looks").addEventListener("click",e=>{const b=e.target.closest("[data-look]");if(b)setLook(b.dataset.look)});
+setLook(look);
 $("#back").addEventListener("click",()=>{history.length>1?history.back():go("home")});
 
 function go(h){location.hash=h}
@@ -469,7 +510,7 @@ function route(){
   const h=location.hash.slice(1),app=$("#app");
   if(h.startsWith("p-")){app.dataset.view="product";openProduct(h.slice(2));window.scrollTo(0,0);
     if(!reduce)$("#product").animate([{transform:"translateX(24px)",opacity:0},{transform:"none",opacity:1}],{duration:380,easing:"cubic-bezier(.22,1,.36,1)"});}
-  else{app.dataset.view="home";cur=null;}
+  else{app.dataset.view="home";cur=null;window.scrollTo(0,0);}
 }
 addEventListener("hashchange",route);
 renderCats();renderResults();renderDrops();renderOnly();route();
