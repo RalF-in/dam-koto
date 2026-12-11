@@ -10,6 +10,22 @@ from normalize import parse_size, pack_count, clean_title, number_tokens, norm_b
 
 AUTO, REVIEW = 93, 80
 
+# Spelling variants, so "moisturising" and "moisturizer" compare equal.
+SPELL = {"moisturising": "moisturizing", "moisturiser": "moisturizer", "reparing": "repairing", "nomal": "normal",
+         "colour": "color", "lipcolour": "lipcolor", "matt": "matte", "johnsons": "johnson", "lipliner": "lip liner"}
+# Words that do not change which product it is.
+FILLER = {"variant", "usa", "poland", "facial", "face", "hair", "body", "the"}
+# Shade and colour names. If each title has a different one, they are different products.
+SHADES = set("""honey nude sand golden shell porcelain almond acron peach fair butterscotch buttercream pecan hazelnut
+henna rio paris milano monaco vienna york purple pink rose rice aloe blue black brown red ivory beige""".split())
+
+
+def canon(title_clean):
+    out = []
+    for w in title_clean.split():
+        out += SPELL.get(w, w).split()
+    return out
+
 
 def fill_normalized(conn):
     rows = conn.execute("select id,title,brand,attributes from listings where title_clean is null").fetchall()
@@ -54,17 +70,26 @@ def pair(conn, slug_a, slug_b):
         pool = by_brand.get(b["brand_norm"], [])
         if not pool:
             continue
-        for _, score, idx in process.extract(b["title_clean"], [a["title_clean"] for a in pool], scorer=fuzz.token_sort_ratio, limit=3):
+        cb = canon(b["title_clean"])
+        for _, score, idx in process.extract(" ".join(sorted(cb)), [" ".join(sorted(canon(a["title_clean"]))) for a in pool], scorer=fuzz.ratio, limit=4):
             a = pool[idx]
+            ca = canon(a["title_clean"])
+            ua, ub = set(ca) - set(cb), set(cb) - set(ca)
+            if ua <= FILLER and ub <= FILLER:
+                score = max(score, 95)                      # only filler words differ
+            elif ua & SHADES and ub & SHADES:
+                continue                                    # different shades: different products
             if score < REVIEW:
                 continue
             ok = number_tokens(a["title_clean"]) == number_tokens(b["title_clean"]) and same_size(a, b) and a["pack_count"] == b["pack_count"]
             if ok:
+                exact = a["size_value"] is not None and b["size_value"] is not None
+                rank = score + (2 if exact else 0)          # an exact known size wins ties
                 found.append((a, b, score))
-                if score > best_for_a.get(a["id"], (0, 0))[0]:
-                    best_for_a[a["id"]] = (score, b["id"])
-                if score > best_for_b.get(b["id"], (0, 0))[0]:
-                    best_for_b[b["id"]] = (score, a["id"])
+                if rank > best_for_a.get(a["id"], (0, 0))[0]:
+                    best_for_a[a["id"]] = (rank, b["id"])
+                if rank > best_for_b.get(b["id"], (0, 0))[0]:
+                    best_for_b[b["id"]] = (rank, a["id"])
     stats = {"auto": 0, "review": 0}
     samples = {"auto": [], "review": []}
     conn.execute("delete from match_candidates where status in ('auto','review') and listing_a in (select id from listings where shop_id=(select id from shops where slug=%s))", (slug_a,))
