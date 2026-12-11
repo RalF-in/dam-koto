@@ -48,6 +48,7 @@ def pair(conn, slug_a, slug_b):
         if a["brand_norm"]:
             by_brand[a["brand_norm"]].append(a)
     best_for_a = {}          # a.id -> (score, b.id) best partner among b
+    best_for_b = {}          # b.id -> (score, a.id)
     found = []               # (a, b, score, guards_ok)
     for b in B:
         pool = by_brand.get(b["brand_norm"], [])
@@ -62,11 +63,13 @@ def pair(conn, slug_a, slug_b):
                 found.append((a, b, score))
                 if score > best_for_a.get(a["id"], (0, 0))[0]:
                     best_for_a[a["id"]] = (score, b["id"])
+                if score > best_for_b.get(b["id"], (0, 0))[0]:
+                    best_for_b[b["id"]] = (score, a["id"])
     stats = {"auto": 0, "review": 0}
     samples = {"auto": [], "review": []}
     conn.execute("delete from match_candidates where status in ('auto','review') and listing_a in (select id from listings where shop_id=(select id from shops where slug=%s))", (slug_a,))
     for a, b, score in found:
-        mutual = best_for_a[a["id"]][1] == b["id"]
+        mutual = best_for_a[a["id"]][1] == b["id"] and best_for_b[b["id"]][1] == a["id"]
         status = "auto" if (score >= AUTO and mutual) else "review"
         conn.execute("insert into match_candidates(listing_a,listing_b,score,status) values (%s,%s,%s,%s) on conflict do nothing", (a["id"], b["id"], score, status))
         stats[status] += 1
@@ -78,8 +81,9 @@ def pair(conn, slug_a, slug_b):
 def promote(conn):
     """Turn 'auto' pairs into canonical products and matches, once per listing."""
     n = 0
-    for la, lb, in conn.execute("""select c.listing_a,c.listing_b from match_candidates c
-        where c.status='auto' and not exists (select 1 from matches m where m.listing_id in (c.listing_a,c.listing_b))""").fetchall():
+    for la, lb, in conn.execute("select listing_a,listing_b from match_candidates where status='auto' order by score desc").fetchall():
+        if conn.execute("select 1 from matches where listing_id in (%s,%s)", (la, lb)).fetchone():
+            continue
         brand, title, sv, su, cat = conn.execute("select brand,title,size_value,size_unit,category_id from listings where id=%s", (la,)).fetchone()
         pid = conn.execute("insert into products(category_id,brand,name,size_value,size_unit) values (%s,%s,%s,%s,%s) returning id", (cat, brand, title, sv, su)).fetchone()[0]
         for l in (la, lb):
