@@ -72,6 +72,16 @@ Measured from sitemap names only, no product pages fetched. Shajgoj lists 23,396
 
 **Verdict: overlap is large enough.** Plan for roughly 1,500 or more real shared products. Name similarity alone is not safe: samples show wrong matches at 80 to 90, such as lipstick shade 403 versus 404, or serum 3% versus 4%. So the matcher must compare brand, size, shade and numbers as separate fields, and a human confirms anything below about 95. Code: `scrapers/overlap.py`, schema: `db/migrations/001_init.sql`.
 
+## M1 scraper results (2026-12-11)
+
+Both scrapers parsed 30 of 30 random real products with no failures (code in `scrapers/`, run by the "Scrape sample" workflow).
+
+- **Shajgoj:** title, brand, SKU, regular price, sale price (24 of 30 had a sale), stock and image on all 30. Sizes, ingredients and how-to-use text appear on many. Barcode and rating came back empty or zero, so they are not usable yet.
+- **Beautybooth BD:** title, brand, price, stock and image on all 30. Its SKU is usually a real barcode (for example 8809598453180 for the Cosrx snail essence), which is the best matching key. Regular price is not in its structured data, so original price and discount need a page check.
+- **Matching idea from this:** Beautybooth barcodes plus brand and size can pair with Shajgoj items. Shajgoj barcodes look empty, so name, brand and size still carry the match for now.
+
+Open before a full crawl: Beautybooth prices look low for some items (Cosrx essence 30ml at ৳750), so confirm they are per-variant and current. Also pick where the data lives: a free Supabase or Neon Postgres, which needs your account.
+
 ## Phase 0: the technical spike (week 1)
 
 The spike answers five questions in about a week and ends with a written go or no-go. Output: a short report plus a throwaway script that fetches 50 products from each shop.
