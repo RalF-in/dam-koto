@@ -2,9 +2,9 @@
 Usage: python scrapers/crawl.py <shajgoj|beautybooth> [--limit N] [--budget-minutes M]"""
 import argparse, sys, time
 import common
-import db, shajgoj, beautybooth
+import db, shajgoj, beautybooth, pixie, koreanshop
 
-MODS = {"shajgoj": shajgoj, "beautybooth": beautybooth}
+MODS = {"shajgoj": shajgoj, "beautybooth": beautybooth, "pixie": pixie, "koreanshop": koreanshop}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("shop", choices=MODS)
@@ -31,7 +31,7 @@ for i, u in enumerate(todo):
         print("time budget reached", flush=True)
         break
     try:
-        db.save(conn, sid, mod.parse(u, common.fetch(u)))
+        db.save(conn, sid, mod.parse(u, getattr(mod, "load", common.fetch)(u)))
         ok += 1
     except Exception as e:
         bad += 1

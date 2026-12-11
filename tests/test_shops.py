@@ -1,0 +1,37 @@
+import sys, os, json
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scrapers"))
+import pixie, koreanshop
+
+
+def test_pixie_brand_from_tags():
+    tags = ["Makeup", "Maybelline", "Maybelline New York", "Fit Me Foundation"]
+    assert pixie.brand_from("Maybelline Fit Me Matte + Poreless Liquid Foundation SPF 22 PA++ – 18ml", tags) == "Maybelline"
+    assert pixie.brand_from("Vaseline Sunlit Glow Body Shimmer Gel Oil – 200ml", ["Vaseline", "Body Care"]) == "Vaseline"
+    assert pixie.brand_from("Unknown Thing 50ml", ["Body Care"]) == "Unknown"       # falls back to first word
+
+
+def test_pixie_parse_sale_and_stock():
+    p = {"id": 1, "handle": "x", "title": "Maybelline Super Stay Foundation – 30ml", "tags": ["Maybelline"],
+         "product_type": "Foundations in Foundations & Concealers", "body_html": "<p>Nice</p>", "images": [{"src": "http://i/1.jpg"}],
+         "variants": [{"title": "129", "price": "1850.00", "compare_at_price": "2200.00", "available": False},
+                      {"title": "130", "price": "1900.00", "compare_at_price": None, "available": True}]}
+    r = pixie.parse("https://pixielabellabangladesh.com/products/x", json.dumps(p))
+    assert (r["regular_price"], r["sale_price"], r["in_stock"]) == (1900, 1900, True)   # cheapest in-stock variant
+    assert r["brand"] == "Maybelline" and r["category_path"] == ["Foundations & Concealers", "Foundations"]
+    p["variants"][0]["available"] = True
+    r = pixie.parse("u", json.dumps(p))
+    assert (r["regular_price"], r["sale_price"]) == (2200, 1850)
+
+
+KSB = '''<script type="application/ld+json">{"@type":"Organization","name":"Korean Shop"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org/","@type":"Product","name":"The Face Shop Rice Water Bright Cleanser 150ML",
+"image":["https://d3l8w3klt7yga2.cloudfront.net/products/1"],"description":"Brighten","sku":"KSB-P0018","brand":{"@type":"Brand","name":"The Faceshop"},
+"offers":{"@type":"Offer","priceCurrency":"BDT","price":"1100.00","availability":"https://schema.org/InStock",
+"shippingDetails":{"shippingRate":{"value":"80","currency":"BDT"}}},"aggregateRating":{"ratingValue":5,"reviewCount":7},"category":"Cleanser"}</script>'''
+
+
+def test_koreanshop_parse():
+    r = koreanshop.parse("https://koreanshopbd.com/product/x", KSB)
+    assert (r["title"], r["sku"], r["brand"], r["sale_price"], r["in_stock"]) == (
+        "The Face Shop Rice Water Bright Cleanser 150ML", "KSB-P0018", "The Faceshop", 1100, True)
+    assert r["category_path"] == ["Cleanser"] and r["rating"] == 5 and r["attributes"]["shipping_fee"] == 80
