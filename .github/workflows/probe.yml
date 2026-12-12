@@ -1,0 +1,11 @@
+name: Probe prices
+on:
+  push:
+    branches: [claude/project-thread-aowvb0]
+    paths: [probe/**, .github/workflows/probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 probe/prices.py https://beautybooth.com.bd/product/wishcare-hair-growth-serum-concentrate-30ml https://koreanshopbd.com/product/cos-de-baha-gn-galactomyces-94-serum-30ml https://shop.shajgoj.com/product/wishcare-hair-growth-serum-concentrate 2>&1 | head -c 60000
