@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Pic, { type PicData } from "./Pic";
+import Morph from "./Morph";
 import { dict, type Lang } from "@/lib/i18n";
 
 type View = { s: number; x: number; y: number };
@@ -97,11 +98,11 @@ export default function PhotoZoom({ p, lang, alt, shop }: { p: PicData; lang: La
   };
   const wheel = (e: React.WheelEvent) => setV(zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY, v));
 
-  if (!p.image) return <Pic p={p} alt={alt} eager />;
+  if (!p.image) return <Morph id={p.key}><Pic p={p} alt={alt} eager /></Morph>;
   return (
     <>
       <button type="button" className="zoomable" onClick={open} aria-label={`${t.enlarge}: ${alt}`} aria-haspopup="dialog">
-        <Pic p={p} alt={alt} eager />
+        <Morph id={p.key}><Pic p={p} alt={alt} eager /></Morph>
         <span className="zoomhint" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4M11 8v6M8 11h6" /></svg>
         </span>

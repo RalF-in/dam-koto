@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Pic from "./Pic";
+import Morph from "./Morph";
 import { dict, digits, tk, type Lang } from "@/lib/i18n";
 import { itemHref, sizeLabel } from "@/lib/format";
 import type { Item } from "@/lib/data";
@@ -14,7 +15,7 @@ export default function ResultList({ items, lang, empty }: { items: Item[]; lang
         return (
           <li className="result" key={it.key}>
             <Link href={itemHref(it)} style={{ ["--i" as string]: Math.min(i, 12) }} className="lift">
-              <Pic p={{ key: it.key, brand: it.brand, name: it.name, image: it.image }} />
+              <Morph id={it.key}><Pic p={{ key: it.key, brand: it.brand, name: it.name, image: it.image }} /></Morph>
               <span>
                 <span className="pname">{it.name}</span>
                 <br />

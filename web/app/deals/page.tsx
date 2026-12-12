@@ -6,6 +6,7 @@ import { getDeals } from "@/lib/data";
 import { GROUPS } from "@/lib/categories";
 import { itemHref } from "@/lib/format";
 import Pic from "@/components/Pic";
+import Morph from "@/components/Morph";
 import Pager from "@/components/Pager";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
           {deals.map((x, i) => (
             <li className="result" key={x.listingId}>
               <Link href={itemHref(x)} className="lift" style={{ ["--i" as string]: Math.min(i, 12) }}>
-                <Pic p={{ key: x.key, brand: x.brand, name: x.name, image: x.image }} />
+                <Morph id={x.key}><Pic p={{ key: x.key, brand: x.brand, name: x.name, image: x.image }} /></Morph>
                 <span>
                   <span className="pname">{x.name}</span>
                   <span className="deal-meta">
