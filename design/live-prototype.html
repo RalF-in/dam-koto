@@ -266,6 +266,12 @@ main{max-width:1180px;margin:0 auto;padding:92px 16px 120px}
 @keyframes win{0%{filter:drop-shadow(0 0 0 var(--gold)) brightness(1)}30%{filter:drop-shadow(0 0 16px color-mix(in srgb,var(--gold) 70%,transparent)) brightness(1.06)}100%{filter:drop-shadow(0 8px 14px rgba(60,40,10,.16))}}
 .bill .sum{display:flex;justify-content:space-between;align-items:baseline;font:300 .82rem var(--mono);color:var(--mute);margin-top:4px}
 .bill .sum b{font:500 1.05rem var(--mono);color:var(--ink)}
+.facts{display:grid;grid-template-columns:1fr 1fr;margin:20px 0 0;padding:16px 18px;gap:12px}
+.facts div+div{border-left:1px solid var(--line);padding-left:14px}
+.facts dt{font-size:.8rem;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-size:1.3rem}
+.facts small{display:block;font-size:.75rem;color:var(--mute);font-family:var(--sans)}
+.official{padding:0 4px}
 .note{font-size:.84rem;color:var(--mute);margin:12px 2px 0}
 .note b{color:var(--ink)}
 .fake{border-left:2px solid var(--garnet);padding:4px 0 4px 12px}
@@ -508,7 +514,7 @@ en:{brand:"Dam Koto",brand2:"দাম কত",h1:"Who has it cheapest today?",s
  seeAll:n=>`See all ${n} results`,compare:"Compare",clear:"Clear",toCompare:n=>`${n} picked`,add:"Compare",added:"Added",
  back:"Back",enlarge:"Tap to enlarge",low30:"Lowest in 30 days",lowWas:x=>`30-day low ${x}`,onlyAt:s=>`Only at ${s}`,soldBy:n=>`Sold by ${n} shops`,
  bill:"Your bill, shop by shop",billsub:"Ranked by total cost",deliver:"Deliver to",inD:"Inside Dhaka",outD:"Outside Dhaka",pay:"Pay",codB:"Cash on delivery",onB:"Online",howmany:"Quantity",fewer:"One fewer",more:"One more",
- best:"Best price",go:s=>`Go to ${s}`,plusDel:x=>`+ ${x} delivery`,freeDel:"free delivery",codFee:x=>`+ ${x} COD fee`,saves:x=>`You save ${x} against the dearest shop`,savesShort:x=>`saves ${x}`,only:"Only one shop sells this",
+ best:"Best price",go:s=>`Go to ${s}`,plusDel:x=>`+ ${x} delivery`,freeDel:"free delivery",codFee:x=>`+ ${x} COD fee`,saves:x=>`You save ${x} against the dearest shop`,savesShort:x=>`saves ${x}`,per:u=>`Per 100 ${u}`,delCounted:"Delivery counted",toD:"to inside Dhaka",toOut:"to outside Dhaka",freeOver:x=>`free over ${x}`,official:b=>`Every shop here is an official stockist of ${b} as far as we know.`,only:"Only one shop sells this",
  freeHint:(x,s)=>`Add ${x} more for free delivery at ${s}`,
  fake:(s,m,d)=>`<b>About the ${s} discount.</b> The crossed-out ${m} was ${d>=30?"not the selling price on any of the last 30 days":`the real selling price on only ${30-d} of the last 30 days`}, so the saving there is smaller than it looks.`,
  thanks:"Prices checked this morning (sample data)",
@@ -527,7 +533,7 @@ bn:{brand:"দাম কত",brand2:"Dam Koto",h1:"আজ সবচেয়ে 
  seeAll:n=>`সব ${n}টি ফলাফল দেখুন`,compare:"তুলনা",clear:"মুছুন",toCompare:n=>`${dg(n)}টি বাছাই`,add:"তুলনা",added:"যোগ হয়েছে",
  back:"পেছনে",enlarge:"বড় করে দেখতে চাপুন",low30:"৩০ দিনে সবচেয়ে কম",lowWas:x=>`৩০ দিনের সর্বনিম্ন ${x}`,onlyAt:s=>`শুধু ${s}-এ`,soldBy:n=>`${dg(n)}টি দোকানে পাওয়া যায়`,
  bill:"দোকান ধরে আপনার বিল",billsub:"মোট খরচ অনুযায়ী সাজানো",deliver:"ডেলিভারি",inD:"ঢাকার ভেতরে",outD:"ঢাকার বাইরে",pay:"পেমেন্ট",codB:"ক্যাশ অন ডেলিভারি",onB:"অনলাইন",howmany:"পরিমাণ",fewer:"একটি কম",more:"একটি বেশি",
- best:"সেরা দাম",go:s=>`${s}-এ যান`,plusDel:x=>`+ ${x} ডেলিভারি`,freeDel:"ফ্রি ডেলিভারি",codFee:x=>`+ ${x} COD চার্জ`,saves:x=>`সবচেয়ে দামি দোকানের চেয়ে ${x} সাশ্রয়`,savesShort:x=>`${x} সাশ্রয়`,only:"শুধু একটি দোকানে পাওয়া যায়",
+ best:"সেরা দাম",go:s=>`${s}-এ যান`,plusDel:x=>`+ ${x} ডেলিভারি`,freeDel:"ফ্রি ডেলিভারি",codFee:x=>`+ ${x} COD চার্জ`,saves:x=>`সবচেয়ে দামি দোকানের চেয়ে ${x} সাশ্রয়`,savesShort:x=>`${x} সাশ্রয়`,per:u=>`প্রতি ১০০ ${u}`,delCounted:"ডেলিভারি খরচ",toD:"ঢাকার ভেতরে",toOut:"ঢাকার বাইরে",freeOver:x=>`${x}-এর বেশি হলে ফ্রি`,official:b=>`আমাদের জানামতে এখানকার সব দোকানই ${b}-এর অফিশিয়াল বিক্রেতা।`,only:"শুধু একটি দোকানে পাওয়া যায়",
  freeHint:(x,s)=>`আর ${x} কিনলে ${s}-এ ফ্রি ডেলিভারি`,
  fake:(s,m,d)=>`<b>${s}-এর ছাড় নিয়ে একটি কথা।</b> কেটে দেওয়া ${m} দামটি ${d>=30?"গত ৩০ দিনের একদিনও আসল বিক্রয়মূল্য ছিল না":`গত ৩০ দিনের মধ্যে মাত্র ${dg(30-d)} দিন আসল বিক্রয়মূল্য ছিল`}, তাই সাশ্রয় যতটা মনে হয় তার চেয়ে কম।`,
  thanks:"দাম আজ সকালে দেখা (নমুনা ডেটা)",
@@ -787,6 +793,8 @@ function showProduct(id,named){
      ${fake}
      <div class="barcode" aria-hidden="true"></div><p class="thanks">${t("thanks")}</p>
     </section>
+    <dl class="facts glass pv"><div><dt>${t("per")(p.unit)}</dt><dd class="num">${tk(b.each/p.amt*100)}</dd></div><div><dt>${t("delCounted")}</dt><dd><span class="num" id="feeSum"></span><small id="feeNote"></small></dd></div></dl>
+    <p class="note official">${t("official")(esc(p.brand))}</p>
    </div>
   </div>
   <section class="chartp glass pv">
@@ -814,6 +822,7 @@ function updateBill(first){
   $("#qty").textContent=dg(opt.qty);$('[data-q="-1"]').disabled=opt.qty<=1;$('[data-q="1"]').disabled=opt.qty>=5;
   const near=Object.keys(p.s).map(k=>[k,SHOPS[k].free-p.s[k][0]*opt.qty]).filter(x=>SHOPS[x[0]].free&&x[1]>0).sort((a,b)=>a[1]-b[1])[0];
   $("#freehint").textContent=near?t("freeHint")(tk(near[1]),SHOPS[near[0]].name):"";
+  $("#feeSum").textContent=tk(w.fee);$("#feeNote").textContent=w.fee?(opt.area==="in"?t("toD"):t("toOut")):t("freeOver")(tk(SHOPS[w.k].free));
   paintDeal(w,first);
 }
 function paintDeal(w,first){const d=$("#deal");
