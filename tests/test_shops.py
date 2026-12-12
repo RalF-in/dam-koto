@@ -36,3 +36,40 @@ def test_koreanshop_parse():
     assert (r["title"], r["sku"], r["brand"], r["sale_price"], r["in_stock"]) == (
         "The Face Shop Rice Water Bright Cleanser 150ML", "KSB-P0018", "The Faceshop", 1100, True)
     assert r["category_path"] == ["Cleanser"] and r["rating"] == 5 and r["attributes"]["shipping_fee"] == 80
+
+
+def test_shopify_feed_generic():
+    from shopify_feed import ShopifyFeed
+    f = ShopifyFeed("rupchorcha", "https://rupchorcha.com")
+    p = {"id": 5, "handle": "cosrx-snail", "title": "COSRX Snail Mucin Essence 100ml", "vendor": "COSRX", "tags": [],
+         "product_type": "Essence", "body_html": "<p>x</p>", "images": [], "variants": [
+             {"title": "100ml", "price": "1500.00", "compare_at_price": "1800.00", "available": True}]}
+    r = f.parse("https://rupchorcha.com/products/cosrx-snail", json.dumps(p))
+    assert r["shop"] == "rupchorcha" and r["brand"] == "COSRX"
+    assert (r["regular_price"], r["sale_price"], r["in_stock"]) == (1800, 1500, True)
+
+
+def test_arogga_parse_item():
+    import arogga
+    it = {"@type": "Product", "url": "https://www.arogga.com/product/1/x", "name": "Innsaei Cleansing Foam 150ml", "sku": 7,
+          "brand": {"name": "Innsaei"}, "category": "Cleansers", "image": "http://i",
+          "offers": {"price": 281, "availability": "https://schema.org/InStock"}}
+    r = arogga.parse(it["url"], json.dumps(it))
+    assert (r["brand"], r["sale_price"], r["in_stock"], r["category_path"]) == ("Innsaei", 281, True, ["Cleansers"])
+    html = '<script type="application/ld+json">' + json.dumps({"mainEntity": {"itemListElement": [{"item": it}]}}) + '</script>'
+    assert [i["name"] for i in arogga._items(html)] == ["Innsaei Cleansing Foam 150ml"]
+
+
+def test_shwapno_parse_beauty_and_reject_food():
+    import shwapno
+    def page(crumb):
+        ld = {"@context": "https://schema.org", "@type": "Product", "name": "Shop NIVEA Soft Cream 100ml at Shwapno.com", "sku": "3",
+              "image": "http://i", "brand": "", "offers": {"price": 440, "availability": "https://schema.org/InStock"}}
+        bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"name": crumb}, {"name": "Skincare"}]}
+        body = json.dumps(ld, separators=(",", ":")) + "," + json.dumps(bc, separators=(",", ":")) + ',"price":{"price":"৳440","priceValue":440,"discountAmountValue":40}'
+        return 'self.__next_f.push([1,"' + body.replace('"', '\\"') + '"])'
+    r = shwapno.parse("https://www.shwapno.com/x", page("Beauty & Health"))
+    assert (r["title"], r["brand"], r["sale_price"], r["regular_price"], r["category_path"]) == ("NIVEA Soft Cream 100ml", "NIVEA", 440, 480, ["Skincare"])
+    import pytest
+    with pytest.raises(ValueError):
+        shwapno.parse("u", page("Grocery"))
