@@ -8,6 +8,7 @@ SHOPS = {
     "beautybooth": ("Beautybooth BD", "https://beautybooth.com.bd"),
     "pixie": ("Pixie La Bella", "https://pixielabellabangladesh.com"),
     "koreanshop": ("Korean Shop BD", "https://koreanshopbd.com"),
+    "rupchorcha": ("Rupchorcha", "https://rupchorcha.com"),
 }
 
 
