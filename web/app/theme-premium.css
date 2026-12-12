@@ -1,0 +1,176 @@
+/* ==== Premium theme (Al, 2026-12-12): boutique receipt on liquid glass ====
+   Cream paper, thin gold foil lines, Cormorant Garamond names, DM Mono prices, Manrope text,
+   frosted glass over a background the visitor picks (banknote lines by default).
+   Prototype: design/live-prototype.html. Loaded after globals.css, so these win. */
+:root{
+  --color-paper:light-dark(#F5EFE3,#17140F);
+  --color-ink:light-dark(#1D1A16,#F3EBDC);
+  --color-muted:light-dark(#5E574C,#B9AE99);
+  --color-muted-hc:light-dark(#433D35,#D8CDB7);
+  --color-rule:light-dark(rgb(29 26 22 / .16),rgb(243 235 220 / .15));
+  --color-rule-hc:light-dark(rgb(29 26 22 / .28),rgb(243 235 220 / .28));
+  --color-on-ink:light-dark(#F5EFE3,#17140F);
+  --color-on-ink-muted:light-dark(#CFC6B4,#5E574C);
+  --gold:light-dark(#A9823F,#D4B274);--goldhi:light-dark(#EBD29B,#F5E2B4);--goldlo:light-dark(#76561F,#9C7A3F);
+  --teal:light-dark(#1D5C57,#86CBBE);--garnet:light-dark(#9A2A3A,#EE97A2);
+  --b1:light-dark(#EBD3A6,#5A4423);--b2:light-dark(#E9C3BC,#4E2A2E);--b3:light-dark(#BDD7CF,#1F433E);--b4:light-dark(#D9D0E8,#352D47);
+  --color-line-2:var(--gold);--color-line-3:var(--teal);
+  --color-focus:var(--gold);
+  --color-stamp:var(--garnet);
+  --color-glass:light-dark(rgb(252 248 240 / .62),rgb(36 31 24 / .58));
+  --color-glass-hi:light-dark(rgb(255 253 248 / .84),rgb(44 38 30 / .86));
+  --color-glass-hc:light-dark(rgb(252 248 240 / .8),rgb(34 29 22 / .82));
+  --color-glass-hi-hc:light-dark(rgb(255 253 248 / .94),rgb(44 38 30 / .94));
+  --color-edge:light-dark(rgb(169 130 63 / .38),rgb(212 178 116 / .3));
+  --color-edge-hc:light-dark(rgb(142 106 44 / .55),rgb(212 178 116 / .45));
+  --color-hi:light-dark(rgb(255 255 255 / .7),rgb(255 240 210 / .04));
+  --color-lo:light-dark(rgb(70 46 12 / .16),rgb(0 0 0 / .45));
+  --color-ring:light-dark(rgb(169 130 63 / .18),rgb(212 178 116 / .18));
+  --color-menu:light-dark(rgb(252 248 240 / .97),rgb(33 28 22 / .97));
+  --color-pic:light-dark(#F1E9DA,#2A241D);
+  --color-pic-ink:light-dark(rgb(169 130 63 / .18),rgb(212 178 116 / .12));
+  --color-pic-warm:light-dark(rgb(255 253 248 / .9),rgb(58 49 39 / .6));
+  --color-pen:var(--garnet);
+  --pic-bg-img:light-dark(#FFFDF8,#F4EEE3);
+  --font-serif:"Cormorant Garamond","Tiro Bangla",Georgia,serif;
+  --font-figure:"DM Mono","Hind Siliguri",ui-monospace,monospace;
+  --font-body:"Manrope","Hind Siliguri",ui-sans-serif,sans-serif;
+  --radius:22px;--radius-sm:16px;
+  --raise:inset 0 1px 0 var(--color-hi),0 22px 44px -28px var(--color-lo),0 3px 8px -4px var(--color-lo);
+  --raise-hover:inset 0 1px 0 var(--color-hi),0 26px 50px -26px var(--color-lo),0 4px 10px -4px var(--color-lo);
+  --raise-sm:inset 0 1px 0 var(--color-hi),0 8px 18px -12px var(--color-lo);
+  --foil:linear-gradient(135deg,var(--goldhi),var(--gold) 30%,transparent 55%,var(--gold) 80%,var(--goldhi));
+}
+h1,h2,h3{font-weight:600}
+.num,.flap{letter-spacing:-.01em}
+
+/* the old ink wash and dotted stitching give way to the picked background and foil lines */
+.wash{display:none}
+.stitch::after{display:none}
+.glass{border-color:transparent}
+.glass::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:var(--foil);opacity:.75;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.slip.glass::before,.tag::before{display:none}
+
+/* backgrounds */
+.bgx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bgx>svg{position:absolute;inset:0;width:100%;height:100%}
+.still-pref .bgx *,.paused .bgx *{animation-play-state:paused!important}
+.bgx .ros{transform-box:fill-box;transform-origin:center;animation:dk-spin 240s linear infinite}
+.bgx .ros.r2{animation-direction:reverse;animation-duration:300s}
+.bgx .ros path{fill:none;stroke:var(--gold);stroke-width:.8;opacity:.45}
+.bgx .band path{fill:none;stroke:var(--gold);stroke-width:.6;opacity:.32}
+@keyframes dk-spin{to{transform:rotate(360deg)}}
+.bgx .liquid{position:absolute;inset:0}
+.bgx .liquid i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.85;animation:dk-drift 46s var(--ease-in-out) infinite alternate}
+.bgx .liquid i:nth-child(1){background:radial-gradient(circle,var(--b1) 0,transparent 62%);left:-25vmax;top:-30vmax}
+.bgx .liquid i:nth-child(2){background:radial-gradient(circle,var(--b2) 0,transparent 62%);right:-30vmax;top:5vmax;animation-duration:58s;animation-delay:-20s}
+.bgx .liquid i:nth-child(3){background:radial-gradient(circle,var(--b3) 0,transparent 62%);left:-10vmax;bottom:-40vmax;animation-duration:52s;animation-delay:-8s}
+.bgx .liquid i:nth-child(4){background:radial-gradient(circle,var(--b4) 0,transparent 60%);right:-20vmax;bottom:-35vmax;animation-duration:64s;animation-delay:-33s}
+@keyframes dk-drift{0%{transform:translate(0,0) scale(1)}35%{transform:translate(12vmax,8vmax) scale(1.12)}70%{transform:translate(-6vmax,16vmax) scale(.94)}100%{transform:translate(8vmax,-6vmax) scale(1.06)}}
+.bgx .fold{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0,light-dark(rgb(120 90 40 / .05),rgb(0 0 0 / .25)) 49.6%,light-dark(rgb(255 255 255 / .35),rgb(255 240 210 / .05)) 50%,transparent 50.6%),repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--gold) 9%,transparent) 31px 32px)}
+.bgx .rib{animation:dk-sway 26s var(--ease-in-out) infinite alternate;transform-origin:center}
+.bgx .rib:nth-child(2n){animation-duration:34s;animation-delay:-9s}
+.bgx .rib:nth-child(3n){animation-duration:41s;animation-delay:-17s}
+@keyframes dk-sway{from{transform:translateY(-3%) skewY(-2deg)}to{transform:translateY(4%) skewY(2deg)}}
+.bgx .str{stroke:var(--gold);stroke-width:1.2;opacity:.45}
+.bgx .tg{fill:color-mix(in srgb,var(--color-paper) 40%,transparent);stroke:var(--gold);stroke-width:1.3;opacity:.55}
+.bgx .tt{font:400 22px var(--font-figure);fill:var(--gold);opacity:.5}
+.bgx .sw2{animation:dk-tagsw 9s ease-in-out infinite alternate;transform-origin:0 0}
+@keyframes dk-tagsw{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.bgx .coin{animation:dk-rise 50s linear infinite}
+@keyframes dk-rise{from{transform:translateY(60px)}to{transform:translateY(-60px)}}
+.bgx .c1{fill:url(#cg);stroke:var(--gold);stroke-width:1.4;opacity:.75}
+.bgx .c2{fill:none;stroke:var(--gold);stroke-width:.8;opacity:.6}
+.bgx .ct{font-family:var(--font-serif);font-weight:600;fill:var(--gold);opacity:.55}
+.bgx .bars{position:absolute;left:-10%;right:-10%;height:90px;opacity:.13;background:repeating-linear-gradient(90deg,var(--color-ink) 0 2px,transparent 2px 5px,var(--color-ink) 5px 6px,transparent 6px 10px,var(--color-ink) 10px 14px,transparent 14px 16px,var(--color-ink) 16px 17px,transparent 17px 23px);animation:dk-slide 60s linear infinite}
+.bgx .b1{top:8%}.bgx .b2{top:46%;height:60px;animation-direction:reverse;animation-duration:80s;opacity:.08}.bgx .b3{bottom:6%;height:120px;animation-duration:100s}
+@keyframes dk-slide{to{background-position:460px 0}}
+.bgx .roll{position:absolute;top:0;bottom:0;left:50%;width:min(420px,78vw);transform:translateX(-50%);overflow:hidden;background:color-mix(in srgb,var(--color-glass-hi) 70%,transparent);-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.bgx .paper{padding:0 26px;animation:dk-print 90s linear infinite;font:300 13px/2.3 var(--font-figure);color:var(--color-muted);opacity:.38}
+.bgx .paper p{display:flex;gap:8px;margin:0}.bgx .paper i{flex:1;border-bottom:1px dotted currentColor;transform:translateY(-.8em)}
+.bgx .paper .tot{font-weight:500;color:var(--color-ink)}.bgx .paper hr{border:0;border-top:1px dashed currentColor;margin:10px 0 24px}
+@keyframes dk-print{to{transform:translateY(-50%)}}
+
+/* background picker in the menu */
+.bgs{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-xs)}
+.bgs button{height:60px;border-radius:14px;border:1px solid var(--color-rule);font-size:.8125rem;font-weight:600;display:flex;align-items:flex-end;padding:8px 10px;color:var(--color-ink);text-shadow:0 0 6px var(--color-paper);background:var(--color-paper)}
+.bgs button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.bgs [data-bg=drift]{background:radial-gradient(circle at 20% 20%,var(--b1),transparent 60%),radial-gradient(circle at 80% 40%,var(--b2),transparent 60%),radial-gradient(circle at 40% 100%,var(--b3),var(--color-paper) 70%)}
+.bgs [data-bg=paper]{background:repeating-linear-gradient(0deg,var(--color-paper) 0 9px,color-mix(in srgb,var(--gold) 18%,var(--color-paper)) 9px 10px)}
+.bgs [data-bg=guilloche]{background:repeating-radial-gradient(circle at 70% 30%,var(--color-paper) 0 3px,color-mix(in srgb,var(--gold) 35%,var(--color-paper)) 3px 4px)}
+.bgs [data-bg=silk]{background:linear-gradient(160deg,var(--color-paper) 20%,var(--goldhi) 45%,var(--b2) 60%,var(--color-paper) 80%)}
+.bgs [data-bg=tags]{background:conic-gradient(from 210deg at 30% 30%,transparent 0 60deg,color-mix(in srgb,var(--gold) 30%,var(--color-paper)) 60deg 120deg,transparent 120deg),var(--color-paper)}
+.bgs [data-bg=coins]{background:radial-gradient(circle at 70% 35%,var(--goldhi) 0 14px,var(--gold) 15px 16px,transparent 17px),radial-gradient(circle at 25% 30%,var(--goldhi) 0 9px,var(--gold) 10px 11px,transparent 12px),var(--color-paper)}
+.bgs [data-bg=barcode]{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--color-ink) 30%,var(--color-paper)) 0 2px,var(--color-paper) 2px 5px,color-mix(in srgb,var(--color-ink) 30%,var(--color-paper)) 5px 6px,var(--color-paper) 6px 10px)}
+.bgs [data-bg=roll]{background:linear-gradient(90deg,var(--color-paper) 25%,var(--color-glass-hi) 25% 75%,var(--color-paper) 75%),repeating-linear-gradient(0deg,transparent 0 7px,var(--color-rule) 7px 8px)}
+
+/* top bar: a floating glass pill with Al's logo */
+.bar{top:8px;margin:8px var(--space-sm) 0;height:58px;border-radius:999px;padding:0 var(--space-xs) 0 var(--space-sm);border:1px solid var(--color-edge);box-shadow:var(--raise)}
+.bar.hide{transform:translateY(calc(-100% - 16px))}
+.mark{font-family:var(--font-body);text-transform:none;gap:var(--space-xs)}
+.mark span{margin-left:0;font-size:12px;align-self:flex-end;margin-bottom:9px}
+.wordlogo{display:block;height:46px;width:auto;flex:none}
+.wordlogo .text-dam{fill:light-dark(#1b2c49,#F3EBDC)}
+.wordlogo .coral-tag,.wordlogo .green-tag{transition:transform var(--dur-long) var(--ease-out);transform-box:fill-box;transform-origin:85% 10%}
+@media (hover:hover){.mark:hover .coral-tag{transform:rotate(-7deg)}}
+.langs .thumb,.seg .thumb{background:var(--color-ink)}
+.menu{border-radius:22px;border-color:var(--color-edge)}
+
+/* type */
+.intro h1{font-weight:600;font-size:2.875rem;letter-spacing:-.01em;line-height:1.02}
+@media (min-width:700px){.intro h1{font-size:3.6rem}}
+.head h2,.head h1,.hist h2,.p-head h1{font-weight:600;letter-spacing:-.005em}
+.head h2,.head h1,.hist h2{font-size:2rem}
+.p-head h1{font-size:2.125rem;line-height:1.05}
+.card .name,.pname,.row .shop,.verdict .who b{font-weight:600}
+.card .name{font-size:1.375rem;line-height:1.12}
+.pname{font-size:1.25rem;line-height:1.15}
+.intro h1::after{content:"";display:block;width:180px;height:1px;margin-top:var(--space-md);background:linear-gradient(90deg,var(--gold),var(--goldhi) 50%,transparent)}
+
+/* pictures sit on a lit cream plinth */
+.pic{background:radial-gradient(120% 90% at 50% 20%,var(--color-glass-hi),var(--color-pic) 75%)}
+.result .pic{border-radius:14px}
+
+/* search and chips */
+.search input{border-color:var(--color-edge);min-height:58px}
+.chip{border-color:var(--color-edge)}
+.suggest,.fpanel{border:1px solid var(--color-edge);border-radius:22px}
+
+/* receipt slip */
+.verdict{background:linear-gradient(to bottom,transparent 55%,var(--color-curl)),var(--color-glass-hi)}
+.verdict .flap{font-weight:500}
+.barcode{opacity:.22}
+
+/* shops as hanging price tags with clear edges and a round arrow */
+.row{filter:drop-shadow(0 2px 3px var(--color-lo)) drop-shadow(0 12px 16px var(--color-lo))}
+.tag{background:color-mix(in srgb,var(--color-ink) 55%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;min-height:84px;padding-left:46px}
+.tag::after{content:"";position:absolute;inset:1.5px;z-index:0;clip-path:polygon(22.5px 0,100% 0,100% 100%,22.5px 100%,0 50%);
+  background:linear-gradient(90deg,transparent 26px,var(--gold) 56px,var(--goldhi) 70%,var(--gold)) top/100% 1px no-repeat,linear-gradient(180deg,light-dark(#FBF6EC,#2A241D),light-dark(#F1E8D8,#211C16))}
+.row.win .tag{background:var(--gold)}
+.row.win .tag::after{background:linear-gradient(90deg,transparent 26px,var(--gold) 56px,var(--goldhi) 70%,var(--gold)) top/100% 1px no-repeat,linear-gradient(180deg,light-dark(#FBF1DC,#3A3020),light-dark(#EEDDBC,#2A231A))}
+.row .shop{font-size:1.4rem}
+.row .tot .flap{font-size:1.75rem}
+.row.win .tot .flap{font-weight:500}
+.row.win .tot small{color:var(--teal);font-weight:600}
+.go{width:50px;height:50px;border:1.5px solid var(--color-ink);color:var(--color-ink);transition:background var(--dur-short) var(--ease-out),color var(--dur-short) var(--ease-out),transform var(--dur-long) var(--ease-out)}
+@media (hover:hover){.go:hover{background:var(--color-ink);color:var(--color-on-ink);transform:rotate(-8deg) scale(1.05)}}
+.row.win .go{background:var(--color-ink);color:var(--color-on-ink)}
+.stamp{top:-11px;left:58px;right:auto;transform:none;border:0;border-radius:999px;padding:3px 10px;background:linear-gradient(120deg,var(--goldlo),var(--gold),var(--goldlo));color:light-dark(#FCF8F0,#2a2016);font-family:var(--font-body);font-weight:600;font-size:.6875rem;letter-spacing:.02em}
+.js .row.win .stamp{animation:dk-seal 420ms var(--ease-out) 250ms both}
+@keyframes dk-seal{from{opacity:0;transform:translateY(4px) scale(.9)}to{opacity:1;transform:none}}
+
+/* compare: as many as you like, two at a time on a phone, scroll sideways */
+.cmp{grid-auto-columns:min(46%,260px)}
+@media (min-width:600px){.cmp{grid-auto-columns:minmax(220px,1fr)}}
+.cmpcol.win{outline-color:var(--gold)}
+.cmptotal .num{font-weight:500}
+
+/* deal bar and buttons */
+.dealbar{border:1px solid var(--color-edge)}
+.dealbar .dt{font-weight:500}
+.dealbar .dl small{text-transform:none;letter-spacing:0}
+.chart .low{fill:var(--gold)}
+.savedlink .count{background:var(--gold);color:var(--color-on-ink)}
+@media (prefers-reduced-motion:reduce){.bgx *{animation:none!important}}
+.tag .hole{z-index:2;box-shadow:0 0 0 1.5px var(--color-muted)}
