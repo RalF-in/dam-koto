@@ -8,10 +8,12 @@ import { checkDiscount } from "@/lib/discount";
 import { itemHref, keyFromParam, sizeLabel } from "@/lib/format";
 import { TYPES, typeName } from "@/lib/categories";
 import Pic from "@/components/Pic";
+import Morph from "@/components/Morph";
 import Compare from "@/components/Compare";
 import PhotoZoom from "@/components/PhotoZoom";
 import HistoryChart from "@/components/HistoryChart";
 import BudgetBox from "@/components/BudgetBox";
+import SaveButton from "@/components/SaveButton";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ budget?: string }> };
@@ -77,6 +79,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               {typeName(item.ptype, lang)}
             </Link>
           </p>
+          <SaveButton lang={lang} item={{ key: item.key, name: item.name, brand: item.brand, image: item.image, price: item.bestPrice, shop: item.bestShopName, href }} />
         </div>
       </div>
 
@@ -119,7 +122,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         <div className="similar">
           {similar.map((x) => (
             <Link key={x.key} className="glass lift" href={itemHref(x)}>
-              <Pic p={{ key: x.key, brand: x.brand, name: x.name, image: x.image }} />
+              <Morph id={x.key}><Pic p={{ key: x.key, brand: x.brand, name: x.name, image: x.image }} /></Morph>
               <span className="pname" style={{ fontSize: "1rem" }}>{x.name}</span>
               <span className="pmeta"><span className="num">{tk(x.bestPrice, lang)}</span> {t.at(x.bestShopName)}</span>
             </Link>

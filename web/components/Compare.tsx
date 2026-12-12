@@ -29,6 +29,17 @@ export default function Compare({ offers, lang, badge, sizeValue, sizeUnit }: {
   const race = useRef<HTMLOListElement>(null);
   const [rowH, setRowH] = useState(92);
   const lastWin = useRef<string>("");
+  const slip = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+
+  // the sticky best-deal bar appears once the receipt slip has scrolled up out of view
+  useEffect(() => {
+    const el = slip.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [stampKey, setStampKey] = useState(0);
 
   // rows are absolutely positioned; measure the tallest so they never overlap at any text size
@@ -61,7 +72,7 @@ export default function Compare({ offers, lang, badge, sizeValue, sizeUnit }: {
 
   return (
     <>
-      <div className="slipwrap reveal">
+      <div className="slipwrap reveal" ref={slip}>
         <div className="verdict glass slip">
           <div style={{ flexBasis: "100%" }} className="lead"><span>{t.cheapest}</span><span>{t.receipt}</span></div>
           <div><Flap value={win.total} lang={lang} /></div>
@@ -139,6 +150,16 @@ export default function Compare({ offers, lang, badge, sizeValue, sizeUnit }: {
           </dd>
         </div>
       </dl>
+      <div className={`dealbar glass${stuck ? " show" : ""}`} aria-hidden={!stuck} inert={!stuck}>
+        <span className="dl">
+          <small>{t.bestNow}</small>
+          <b>{win.offer.shopName}</b>
+        </span>
+        <span className="dt num">{tk(win.total, lang)}</span>
+        <a className="chip primary lift" href={win.offer.url} target="_blank" rel="noopener nofollow" onClick={() => { try { navigator.vibrate?.(8); } catch {} }}>
+          {t.buyAt(win.offer.shopName)} ↗
+        </a>
+      </div>
       {anyEstimate && <p className="official" style={{ marginTop: "var(--space-xs)" }}>{t.feeEstimate}</p>}
     </>
   );
