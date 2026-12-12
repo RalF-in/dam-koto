@@ -33,8 +33,8 @@
   --color-pen:var(--garnet);
   --pic-bg-img:light-dark(#FFFDF8,#F4EEE3);
   --font-serif:"Cormorant Garamond","Tiro Bangla",Georgia,serif;
-  --font-figure:"DM Mono","Hind Siliguri",ui-monospace,monospace;
-  --font-body:"Manrope","Hind Siliguri",ui-sans-serif,sans-serif;
+  --font-figure:"DM Mono","Noto Sans Bengali",ui-monospace,monospace;
+  --font-body:"Manrope","Noto Sans Bengali",ui-sans-serif,sans-serif;
   --radius:22px;--radius-sm:16px;
   --raise:inset 0 1px 0 var(--color-hi),0 22px 44px -28px var(--color-lo),0 3px 8px -4px var(--color-lo);
   --raise-hover:inset 0 1px 0 var(--color-hi),0 26px 50px -26px var(--color-lo),0 4px 10px -4px var(--color-lo);
@@ -174,3 +174,14 @@ h1,h2,h3{font-weight:600}
 .savedlink .count{background:var(--gold);color:var(--color-on-ink)}
 @media (prefers-reduced-motion:reduce){.bgx *{animation:none!important}}
 .tag .hole{z-index:2;box-shadow:0 0 0 1.5px var(--color-muted)}
+
+/* top bar on narrow phones: swap the wordmark for the two tags before anything can overlap it.
+   Widths: wordmark 111, language switch 92, each round button 40 plus gaps; back and saved add one button each. */
+.mark{flex:none}
+.mark .logomark{display:none;flex:none}
+@media (max-width:359px){.mark .wordlogo{display:none}.mark .logomark{display:block}}
+@media (max-width:409px){.bar:is(:has(.back),:has(.savedlink)) .mark .wordlogo{display:none}.bar:is(:has(.back),:has(.savedlink)) .mark .logomark{display:block}}
+@media (max-width:459px){.bar:has(.back):has(.savedlink) .mark .wordlogo{display:none}.bar:has(.back):has(.savedlink) .mark .logomark{display:block}}
+.bar>*{position:relative}
+.mark{z-index:1}
+@media (max-width:349px){.bar{gap:4px;padding:0 6px}.bar .icon{width:36px;height:36px}.langs{width:80px;height:36px}}
