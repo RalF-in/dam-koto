@@ -72,11 +72,35 @@ body.still .liquid i,body.still .bgx *{animation-play-state:paused!important}
 .bgx .fold{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0,rgba(120,90,40,.05) 49.6%,rgba(255,255,255,.35) 50%,transparent 50.6%),repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--gold) 9%,transparent) 31px 32px)}
 :root[data-mode=dark] .bgx .fold{background:linear-gradient(90deg,transparent 0,rgba(0,0,0,.25) 49.6%,rgba(255,240,210,.05) 50%,transparent 50.6%),repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--gold) 8%,transparent) 31px 32px)}
 .bgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.menu{max-height:calc(100vh - 90px);overflow:auto}
+#menucats{display:flex;flex-wrap:wrap;gap:8px}
 .bgs button{height:64px;border-radius:14px;border:1px solid var(--line);font-size:.82rem;font-weight:600;display:flex;align-items:flex-end;padding:8px 10px;color:var(--ink);text-shadow:0 0 6px var(--paper)}
 .bgs button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
 .bgs [data-bg=drift]{background:radial-gradient(circle at 20% 20%,var(--b1),transparent 60%),radial-gradient(circle at 80% 40%,var(--b2),transparent 60%),radial-gradient(circle at 40% 100%,var(--b3),var(--paper) 70%)}
 .bgs [data-bg=paper]{background:repeating-linear-gradient(0deg,var(--paper) 0 9px,color-mix(in srgb,var(--gold) 18%,var(--paper)) 9px 10px)}
 .bgs [data-bg=guilloche]{background:repeating-radial-gradient(circle at 70% 30%,var(--paper) 0 3px,color-mix(in srgb,var(--gold) 35%,var(--paper)) 3px 4px)}
+.bgx .str{stroke:var(--gold);stroke-width:1.2;opacity:.45}
+.bgx .tg{fill:color-mix(in srgb,var(--paper2) 40%,transparent);stroke:var(--gold);stroke-width:1.3;opacity:.55}
+.bgx .tt{font:400 22px var(--mono);fill:var(--gold);opacity:.5}
+.bgx .sw2{animation:tagsw 9s ease-in-out infinite alternate;transform-origin:0 0}
+@keyframes tagsw{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.bgx .coin{animation:rise2 50s linear infinite}
+@keyframes rise2{from{transform:translateY(60px)}to{transform:translateY(-60px)}}
+.bgx .c1{fill:url(#cg);stroke:var(--gold);stroke-width:1.4;opacity:.75}
+.bgx .c2{fill:none;stroke:var(--gold);stroke-width:.8;opacity:.6}
+.bgx .ct{font-family:var(--serif);font-weight:600;fill:var(--gold);opacity:.55}
+.bgx .bars{position:absolute;left:-10%;right:-10%;height:90px;opacity:.13;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 5px,var(--ink) 5px 6px,transparent 6px 10px,var(--ink) 10px 14px,transparent 14px 16px,var(--ink) 16px 17px,transparent 17px 23px);animation:slide 60s linear infinite}
+.bgx .b1{top:8%}.bgx .b2{top:46%;height:60px;animation-direction:reverse;animation-duration:80s;opacity:.08}.bgx .b3{bottom:6%;height:120px;animation-duration:100s}
+@keyframes slide{to{background-position:460px 0}}
+.bgx .roll{position:absolute;top:0;bottom:0;left:50%;width:min(420px,78vw);transform:translateX(-50%);overflow:hidden;background:color-mix(in srgb,var(--paper2) 70%,transparent);box-shadow:0 0 60px -10px rgba(80,55,15,.18);-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.bgx .paper{padding:0 26px;animation:print 90s linear infinite;font:300 13px/2.3 var(--mono);color:var(--mute);opacity:.38}
+.bgx .paper p{display:flex;gap:8px;margin:0}.bgx .paper i{flex:1;border-bottom:1px dotted currentColor;transform:translateY(-.8em)}
+.bgx .paper .tot{font-weight:500;color:var(--ink)}.bgx .paper hr{border:0;border-top:1px dashed currentColor;margin:10px 0 24px}
+@keyframes print{to{transform:translateY(-50%)}}
+.bgs [data-bg=tags]{background:conic-gradient(from 210deg at 30% 30%,transparent 0 60deg,color-mix(in srgb,var(--gold) 30%,var(--paper)) 60deg 120deg,transparent 120deg),var(--paper)}
+.bgs [data-bg=coins]{background:radial-gradient(circle at 70% 35%,var(--goldhi) 0 14px,var(--gold) 15px 16px,transparent 17px),radial-gradient(circle at 25% 30%,var(--goldhi) 0 9px,var(--gold) 10px 11px,transparent 12px),var(--paper)}
+.bgs [data-bg=barcode]{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 30%,var(--paper)) 0 2px,var(--paper) 2px 5px,color-mix(in srgb,var(--ink) 30%,var(--paper)) 5px 6px,var(--paper) 6px 10px)}
+.bgs [data-bg=roll]{background:linear-gradient(90deg,var(--paper) 25%,var(--paper2) 25% 75%,var(--paper) 75%),repeating-linear-gradient(0deg,transparent 0 7px,var(--line) 7px 8px)}
 .bgs [data-bg=silk]{background:linear-gradient(160deg,var(--paper) 20%,var(--goldhi) 45%,var(--b2) 60%,var(--paper) 80%)}
 
 /* glass with a foil hairline */
@@ -394,14 +418,14 @@ main{max-width:1180px;margin:0 auto;padding:92px 16px 120px}
   <button class="ib" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
 </header>
 <div class="menu glass" id="menu" role="dialog" aria-label="Settings">
+  <h2 data-t="browse">Browse</h2>
+  <div class="checks" id="menucats"></div>
   <h2 data-t="bgh">Background</h2>
-  <div class="bgs" id="bgs"><button type="button" data-bg="drift" data-t="bgDrift">Colour drift</button><button type="button" data-bg="paper" data-t="bgPaper">Receipt paper</button><button type="button" data-bg="guilloche" data-t="bgGuil">Banknote lines</button><button type="button" data-bg="silk" data-t="bgSilk">Gold silk</button></div>
+  <div class="bgs" id="bgs"><button type="button" data-bg="drift" data-t="bgDrift">Colour drift</button><button type="button" data-bg="paper" data-t="bgPaper">Receipt paper</button><button type="button" data-bg="guilloche" data-t="bgGuil">Banknote lines</button><button type="button" data-bg="silk" data-t="bgSilk">Gold silk</button><button type="button" data-bg="tags" data-t="bgTags">Price tags</button><button type="button" data-bg="coins" data-t="bgCoins">Taka coins</button><button type="button" data-bg="barcode" data-t="bgBar">Barcodes</button><button type="button" data-bg="roll" data-t="bgRoll">Receipt roll</button></div>
   <h2 data-t="display">Display</h2>
   <div class="mrow"><span data-t="textsize">Text size</span><div class="step"><button type="button" id="tsDown" aria-label="Smaller text">−</button><output id="tsOut">100%</output><button type="button" id="tsUp" aria-label="Larger text">+</button></div></div>
   <label class="mrow"><span data-t="contrast">High contrast</span><input class="sw" type="checkbox" id="contrast"></label>
   <label class="mrow"><span data-t="still">Pause background motion</span><input class="sw" type="checkbox" id="still"></label>
-  <h2 data-t="browse">Browse</h2>
-  <div class="checks" id="menucats"></div>
 </div>
 
 <main id="homev">
@@ -461,7 +485,7 @@ const SHOPS={
   beautybooth:{name:"Beautybooth",url:"https://beautybooth.com.bd",in:60,out:130,cod:0,free:2000,c:"var(--gold)"},
   daraz:{name:"Daraz Mall",url:"https://www.daraz.com.bd",in:70,out:140,cod:20,free:0,c:"var(--teal)"}
 };
-const CATS=["All","Skincare","Sunscreen","Makeup","Hair"];
+const CATS=["All","Skincare","Sunscreen","Makeup","Hair","Body","Fragrance","Personal"];
 const P=[
  {id:"cetaphil-cleanser",brand:"Cetaphil",name:"Gentle Skin Cleanser",amt:250,unit:"ml",cat:"Skincare",kind:"pump",col:{b:"#F2F0EA",c:"#2F4E7A",l:"#FFFFFF",t:"#2F4E7A"},al:"cetaphil cleanser face wash facewash fesh wash ফেসওয়াশ ক্লিনজার setafil",s:{shajgoj:[1450,1650],beautybooth:[1395,1650],daraz:[1520,1650]}},
  {id:"simple-facewash",brand:"Simple",name:"Refreshing Facial Wash",amt:150,unit:"ml",cat:"Skincare",kind:"tube",col:{b:"#EEF2EA",c:"#3F7A58",l:"#FFFFFF",t:"#3F7A58"},al:"simple face wash facewash fesh wash ফেসওয়াশ",s:{shajgoj:[690,750],beautybooth:[720,750],daraz:[650,750]}},
@@ -473,7 +497,13 @@ const P=[
  {id:"loreal-lipstick",brand:"L’Oréal",name:"Color Riche Matte Lipstick",amt:4,unit:"g",cat:"Makeup",kind:"lipstick",col:{b:"#B23A48",c:"#C9A25E",l:"#C9A25E",t:"#3A2A12"},al:"loreal lipstick lipstik লিপস্টিক",s:{beautybooth:[1450,1650]}},
  {id:"fitme-foundation",brand:"Maybelline",name:"Fit Me Matte + Poreless Foundation",amt:30,unit:"ml",cat:"Makeup",kind:"foundation",col:{b:"#D6A57F",c:"#2A2826",l:"#FFFFFF",t:"#2A2826"},al:"maybelline foundation fondation ফাউন্ডেশন fit me",s:{shajgoj:[1250,1450],beautybooth:[1220,1450],daraz:[1280,1450]}},
  {id:"tresemme-shampoo",brand:"TRESemmé",name:"Keratin Smooth Shampoo",amt:580,unit:"ml",cat:"Hair",kind:"shampoo",col:{b:"#22201D",c:"#C9A25E",l:"#22201D",t:"#F1E7D2"},al:"tresemme shampoo sampoo শ্যাম্পু",s:{shajgoj:[890,990],daraz:[849,990]}},
- {id:"loreal-oil",brand:"L’Oréal",name:"Extraordinary Oil Hair Serum",amt:100,unit:"ml",cat:"Hair",kind:"oil",col:{b:"#C98A3B",c:"#C9A25E",l:"#FFF4E2",t:"#6B4314"},al:"loreal hair oil serum tel তেল",s:{shajgoj:[1390,1590]}}
+ {id:"loreal-oil",brand:"L’Oréal",name:"Extraordinary Oil Hair Serum",amt:100,unit:"ml",cat:"Hair",kind:"oil",col:{b:"#C98A3B",c:"#C9A25E",l:"#FFF4E2",t:"#6B4314"},al:"loreal hair oil serum tel তেল",s:{shajgoj:[1390,1590]}},
+ {id:"vaseline-cocoa",brand:"Vaseline",name:"Intensive Care Cocoa Radiant Lotion",amt:400,unit:"ml",cat:"Body",kind:"pump",col:{b:"#8A5A3C",c:"#F1E6D6",l:"#F7EEE2",t:"#5A3520"},al:"vaseline lotion body lotion loshon লোশন বডি",s:{shajgoj:[850,950],beautybooth:[820,950],daraz:[799,950]}},
+ {id:"nivea-soft",brand:"Nivea",name:"Soft Light Moisturising Cream",amt:200,unit:"ml",cat:"Body",kind:"jar",col:{b:"#F4F4F2",c:"#1E3F8F",l:"#1E3F8F",t:"#FFFFFF"},al:"nivea soft cream krim ক্রিম ময়েশ্চারাইজার",s:{shajgoj:[650,720],daraz:[620,720]}},
+ {id:"fogg-xpressio",brand:"Fogg",name:"Scent Xpressio Eau de Parfum",amt:100,unit:"ml",cat:"Fragrance",kind:"perfume",col:{b:"#3B4A5C",c:"#C9A25E",l:"#E9E2D4",t:"#2A2F38"},al:"fogg perfume parfum porfume পারফিউম সুগন্ধি scent",s:{shajgoj:[890,1050],beautybooth:[920,1050],daraz:[840,1050]}},
+ {id:"nike-man",brand:"Nike",name:"Man Original Eau de Toilette",amt:100,unit:"ml",cat:"Fragrance",kind:"perfume",col:{b:"#C7CED6",c:"#1C1C1C",l:"#1C1C1C",t:"#F2F2F2"},al:"nike perfume porfume পারফিউম সুগন্ধি edt",s:{beautybooth:[1850,2400],daraz:[1890,2400]}},
+ {id:"johnsons-baby",brand:"Johnson’s",name:"Baby Lotion",amt:200,unit:"ml",cat:"Personal",kind:"shampoo",col:{b:"#F7D8DF",c:"#F3F1EE",l:"#F7D8DF",t:"#B0485E"},al:"johnsons baby lotion bebi শিশু লোশন",s:{shajgoj:[420,480],beautybooth:[430,480],daraz:[399,480]}},
+ {id:"nivea-men-rollon",brand:"Nivea Men",name:"Deep Impact Roll-on Deodorant",amt:50,unit:"ml",cat:"Personal",kind:"rollon",col:{b:"#2B2B2E",c:"#2B2B2E",l:"#2B2B2E",t:"#E9E9EC"},al:"nivea men deodorant roll on deo ডিওডোরেন্ট",s:{shajgoj:[380,420],daraz:[350,420]}}
 ];
 
 // sample price history: 90 days per shop
@@ -513,8 +543,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const T={
 en:{brand:"Dam Koto",brand2:"দাম কত",h1:"Who has it cheapest today?",sub:"Prices from Dhaka’s branded beauty shops, with delivery counted in.",searchlabel:"Search products",ph:"Search in English or বাংলা",try:"Typos are fine. Try",
  drops:"Dropped today",across:"Lower than yesterday at one of three shops",bestnote:"Best total inside Dhaka, cash on delivery",filter:"Filter",swipehint:"Swipe a card left to compare it",
- foot:"Prototype with sample prices and delivery fees. Product pictures are drawn stand-ins until shop photos arrive.",display:"Display",bgh:"Background",bgDrift:"Colour drift",bgPaper:"Receipt paper",bgGuil:"Banknote lines",bgSilk:"Gold silk",textsize:"Text size",contrast:"High contrast",still:"Pause background motion",browse:"Browse",
- cats:{All:"All",Skincare:"Skincare",Sunscreen:"Sunscreen",Makeup:"Makeup",Hair:"Hair"},all:"All products",results:q=>`Results for “${q}”`,
+ foot:"Prototype with sample prices and delivery fees. Product pictures are drawn stand-ins until shop photos arrive.",display:"Display",bgh:"Background",bgDrift:"Colour drift",bgPaper:"Receipt paper",bgGuil:"Banknote lines",bgSilk:"Gold silk",bgTags:"Price tags",bgCoins:"Taka coins",bgBar:"Barcodes",bgRoll:"Receipt roll",textsize:"Text size",contrast:"High contrast",still:"Pause background motion",browse:"Browse",
+ cats:{All:"All",Skincare:"Skincare",Sunscreen:"Sunscreen",Makeup:"Makeup",Hair:"Hair",Body:"Body",Fragrance:"Fragrance",Personal:"Personal care"},all:"All products",results:q=>`Results for “${q}”`,
  shops:n=>n===1?"1 shop":`${n} shops`,at:s=>`at ${s}`,less:(x,s)=>`${x} less than yesterday at ${s}`,
  none1:"Nothing matches yet",none2:"Try a brand name, or clear the search and filters.",clearAll:"Clear search and filters",
  seeAll:n=>`See all ${n} results`,compare:"Compare",clear:"Clear",toCompare:n=>`${n} picked`,add:"Compare",added:"Added",
@@ -532,8 +562,8 @@ en:{brand:"Dam Koto",brand2:"দাম কত",h1:"Who has it cheapest today?",s
  toDark:"Switch to dark theme",toLight:"Switch to light theme",langBtn:"বাংলা",langLabel:"বাংলায় দেখুন",close:"Close",zoom:"Double-tap or pinch to zoom, drag to look around",prev:"Previous",next:"Next",menu:"Menu",deck:"Price drops, swipe sideways",smaller:"Smaller text",larger:"Larger text"},
 bn:{brand:"দাম কত",brand2:"Dam Koto",h1:"আজ সবচেয়ে কম দামে কে দিচ্ছে?",sub:"ঢাকার ব্র্যান্ডেড বিউটি শপের দাম, ডেলিভারি খরচসহ।",searchlabel:"পণ্য খুঁজুন",ph:"বাংলা বা English-এ খুঁজুন",try:"বানান ভুল হলেও চলবে। লিখে দেখুন",
  drops:"আজ দাম কমেছে",across:"তিনটি দোকানের কোনো একটিতে গতকালের চেয়ে কম",bestnote:"ঢাকার ভেতরে, ক্যাশ অন ডেলিভারিতে সবচেয়ে কম মোট দাম",filter:"ফিল্টার",swipehint:"তুলনা করতে কার্ড বাঁয়ে সরান",
- foot:"নমুনা দাম ও ডেলিভারি খরচ দিয়ে তৈরি প্রোটোটাইপ। দোকানের ছবি না আসা পর্যন্ত পণ্যের ছবিগুলো আঁকা নমুনা।",display:"দেখার ধরন",bgh:"ব্যাকগ্রাউন্ড",bgDrift:"রঙের ঢেউ",bgPaper:"রসিদের কাগজ",bgGuil:"নোটের নকশা",bgSilk:"সোনালি সিল্ক",textsize:"লেখার আকার",contrast:"হাই কনট্রাস্ট",still:"পেছনের নড়াচড়া থামান",browse:"ক্যাটাগরি",
- cats:{All:"সব",Skincare:"ত্বকের যত্ন",Sunscreen:"সানস্ক্রিন",Makeup:"মেকআপ",Hair:"চুল"},all:"সব পণ্য",results:q=>`“${q}”-এর ফলাফল`,
+ foot:"নমুনা দাম ও ডেলিভারি খরচ দিয়ে তৈরি প্রোটোটাইপ। দোকানের ছবি না আসা পর্যন্ত পণ্যের ছবিগুলো আঁকা নমুনা।",display:"দেখার ধরন",bgh:"ব্যাকগ্রাউন্ড",bgDrift:"রঙের ঢেউ",bgPaper:"রসিদের কাগজ",bgGuil:"নোটের নকশা",bgSilk:"সোনালি সিল্ক",bgTags:"দামের ট্যাগ",bgCoins:"টাকার কয়েন",bgBar:"বারকোড",bgRoll:"রসিদের রোল",textsize:"লেখার আকার",contrast:"হাই কনট্রাস্ট",still:"পেছনের নড়াচড়া থামান",browse:"ক্যাটাগরি",
+ cats:{All:"সব",Skincare:"ত্বকের যত্ন",Sunscreen:"সানস্ক্রিন",Makeup:"মেকআপ",Hair:"চুল",Body:"শরীর",Fragrance:"সুগন্ধি",Personal:"ব্যক্তিগত যত্ন"},all:"সব পণ্য",results:q=>`“${q}”-এর ফলাফল`,
  shops:n=>`${dg(n)}টি দোকান`,at:s=>`${s}-এ`,less:(x,s)=>`গতকালের চেয়ে ${x} কম, ${s}-এ`,
  none1:"এখনো কিছু মেলেনি",none2:"ব্র্যান্ডের নাম লিখে দেখুন, অথবা খোঁজা ও ফিল্টার মুছে দিন।",clearAll:"খোঁজা ও ফিল্টার মুছুন",
  seeAll:n=>`সব ${n}টি ফলাফল দেখুন`,compare:"তুলনা",clear:"মুছুন",toCompare:n=>`${dg(n)}টি বাছাই`,add:"তুলনা",added:"যোগ হয়েছে",
@@ -569,6 +599,9 @@ function art(p){
    case"lipstick":s=`<path d="M100 112V74Q100 58 140 44V112z" fill="${B}"/><rect x="96" y="110" width="48" height="50" rx="3" fill="${shade(c.c,18)}"/><rect x="88" y="158" width="64" height="108" rx="6" fill="${C}"/><rect x="88" y="158" width="64" height="5" fill="${shade(c.c,-25)}"/><text x="120" y="222" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${Math.min(9,62/brand.length*1.5).toFixed(1)}" letter-spacing="1" fill="${c.t}">${brand}</text>${hl(96,168,90)}${hl(104,70,40)}`;break;
    case"foundation":s=`<rect x="76" y="122" width="88" height="144" rx="10" fill="${shade(c.b,55)}" opacity=".7"/><rect x="82" y="148" width="76" height="112" rx="6" fill="${B}"/><rect x="94" y="72" width="52" height="54" rx="5" fill="${C}"/>${lbl(90,176,60,44,196)}${hl(84,130,128)}`;break;
    case"shampoo":s=`<rect x="76" y="78" width="88" height="188" rx="34" fill="${B}"/><rect x="96" y="48" width="48" height="36" rx="10" fill="${C}"/><rect x="96" y="78" width="48" height="4" fill="${shade(c.c,-25)}"/><text x="120" y="170" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${fs}" letter-spacing="1.4" fill="${c.t}">${brand}</text><text x="120" y="186" text-anchor="middle" font-family="DM Mono,monospace" font-size="8" fill="${c.t}" opacity=".7">${amt}</text><rect x="100" y="150" width="40" height="1" fill="${c.c}"/>${hl(86,96,150)}`;break;
+   case"jar":s=`<rect x="58" y="176" width="124" height="90" rx="14" fill="${B}"/><rect x="54" y="138" width="132" height="42" rx="9" fill="${C}"/><rect x="54" y="174" width="132" height="5" fill="${shade(c.c,-25)}"/><text x="120" y="164" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="16" letter-spacing="2" fill="${c.t}">${brand}</text><text x="120" y="228" text-anchor="middle" font-family="DM Mono,monospace" font-size="9" fill="${c.c}" opacity=".8">${amt}</text>${hl(66,186,70)}`;break;
+   case"perfume":s=`<rect x="70" y="140" width="100" height="126" rx="10" fill="${B}" opacity=".92"/><rect x="78" y="150" width="84" height="108" rx="6" fill="#fff" opacity=".12"/><rect x="108" y="122" width="24" height="22" fill="${C}"/><rect x="92" y="76" width="56" height="48" rx="6" fill="${C}"/>${lbl(84,184,72,44,204)}${hl(78,148,108)}`;break;
+   case"rollon":s=`<rect x="86" y="132" width="68" height="134" rx="16" fill="${B}"/><rect x="84" y="62" width="72" height="74" rx="30" fill="${C}"/><rect x="84" y="128" width="72" height="5" fill="${shade(c.c,30)}"/><text x="120" y="196" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="9" letter-spacing="1" fill="${c.t}">${brand}</text><text x="120" y="210" text-anchor="middle" font-family="DM Mono,monospace" font-size="7.5" fill="${c.t}" opacity=".7">${amt}</text>${hl(94,140,110)}`;break;
    case"oil":s=`<path d="M84 152Q84 122 108 114V100H132V114Q156 122 156 152V258Q156 266 148 266H92Q84 266 84 258Z" fill="${B}"/><rect x="102" y="86" width="36" height="18" rx="3" fill="${C}"/><rect x="96" y="68" width="48" height="14" rx="4" fill="${C}"/><rect x="114" y="80" width="12" height="8" fill="${C}"/>${lbl(90,180,60,56,202)}${hl(90,140,110)}`;break;
   }
   return `<svg viewBox="0 0 240 300" aria-hidden="true"><defs>
@@ -604,7 +637,7 @@ function filtered(q=$("#q").value.trim()){
   const key={best:p=>-saving(p),low:p=>best(p).total,drop:p=>-drop(p),per:p=>per100(p)}[F.sort];
   return L.sort((a,b)=>key(a)-key(b));
 }
-function renderCats(){const h=CATS.map(c=>`<button class="chip lift" type="button" aria-pressed="${c===F.cat}" data-cat="${c}">${t("cats")[c]}</button>`).join("");$("#cats").innerHTML=h;$("#menucats").innerHTML=h}
+function renderCats(){const h=CATS.map(c=>`<button class="chip lift" type="button" aria-pressed="${c===F.cat}" data-cat="${c}">${t("cats")[c]}</button>`).join("");$("#cats").innerHTML=h;$("#menucats").innerHTML=h;requestAnimationFrame(()=>{const n=$("#cats"),b=n.querySelector("[aria-pressed=true]");if(b)n.scrollTo({left:b.offsetLeft-n.clientWidth/2+b.offsetWidth/2,behavior:reduce?"auto":"smooth"})})}
 function cardHTML(p){const b=best(p),n=Object.keys(p.s).length,on=cmp.includes(p.id);
   return `<li class="card${on?" on":""}" data-id="${p.id}"><span class="under" aria-hidden="true">${t("compare")}</span>
   <article class="glass lift"><a class="open" href="#${p.id}" aria-label="${esc(p.brand+" "+p.name)}, ${tk(b.total)}"></a>
@@ -643,7 +676,7 @@ $("#prev").onclick=()=>deckBy(-1);$("#next").onclick=()=>deckBy(1);
 $("#deck").onkeydown=e=>{if(e.key==="ArrowRight"){deckBy(1);e.preventDefault()}if(e.key==="ArrowLeft"){deckBy(-1);e.preventDefault()}};
 
 document.addEventListener("click",e=>{
-  const c=e.target.closest("[data-cat]");if(c){F.cat=c.dataset.cat;renderCats();renderResults(true);buzz();if(c.closest("#menu")){setMenu(false);go("");setTimeout(()=>$("#list").scrollIntoView({behavior:reduce?"auto":"smooth"}),80)}return}
+  const c=e.target.closest("[data-cat]");if(c){const inMenu=!!c.closest("#menu");F.cat=c.dataset.cat;renderCats();renderResults(true);buzz();if(inMenu){setMenu(false);go("");setTimeout(()=>$("#list").scrollIntoView({behavior:reduce?"auto":"smooth"}),80)}return}
   const m=e.target.closest("[data-cmp]");if(m){toggleCmp(m.dataset.cmp);return}
   if(e.target.closest("#clearAll")){$("#q").value="";Object.assign(F,{cat:"All",sort:"best",shops:new Set(Object.keys(SHOPS)),max:2000,sale:false,multi:false});renderCats();renderResults(true);return}
   const tr=e.target.closest("[data-try]");if(tr){$("#q").value=tr.dataset.try;$("#q").focus();suggest();return}
@@ -935,9 +968,20 @@ const BG={
  paper:()=>`<div class="fold"></div>`,
  guilloche:()=>`<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><g transform="translate(860 170)"><g class="ros">${rosette(120,22,12,26)}</g></g><g transform="translate(120 860)"><g class="ros r2">${rosette(90,18,9,22)}</g></g><g class="band">${band(470,8)}</g></svg>`,
  silk:()=>{const C=["var(--goldhi)","var(--b2)","var(--b1)","var(--goldhi)","var(--b4)"];return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><defs>${C.map((c,i)=>`<linearGradient id="sk${i}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset=".45" stop-color="${c}" stop-opacity=".85"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join("")}</defs>${C.map((c,i)=>{const y=120+i*190,h=90+i*14;return `<path class="rib" fill="url(#sk${i})" d="M-100 ${y}C250 ${y-160} 600 ${y+200} 1100 ${y-40}L1100 ${y-40+h}C620 ${y+200+h} 260 ${y-140+h} -100 ${y+h}Z"/>`}).join("")}</svg>`},
+ tags:()=>{let o="";const r=rng("tags");for(let i=0;i<16;i++){const x=(i%4)*260+40+r()*90,y=Math.floor(i/4)*260+30+r()*80,a=-25+r()*50,sc=.7+r()*.6;
+   o+=`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${sc.toFixed(2)})"><g class="sw2" style="animation-delay:${(-r()*12).toFixed(1)}s"><g transform="rotate(${a.toFixed(0)})"><path d="M0 0 L0 40" class="str"/><path d="M-20 40 L20 40 L34 60 L34 150 L-34 150 L-34 60 Z" class="tg"/><circle cx="0" cy="52" r="5" class="tg"/><text x="0" y="112" text-anchor="middle" class="tt">৳${(1+Math.floor(r()*19))*50}</text></g></g></g>`}
+   return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">${o}</svg>`},
+ coins:()=>{let o="";const r=rng("coins");for(let i=0;i<12;i++){const x=r()*1000,y=r()*1000,R=34+r()*46;
+   o+=`<g class="coin" style="animation-delay:${(-r()*40).toFixed(1)}s;animation-duration:${(36+r()*30).toFixed(0)}s"><g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><circle r="${R.toFixed(0)}" class="c1"/><circle r="${(R*.84).toFixed(0)}" class="c2"/><circle r="${(R*.78).toFixed(0)}" class="c2" stroke-dasharray="2 3"/><text y="${(R*.3).toFixed(0)}" text-anchor="middle" font-size="${(R*.9).toFixed(0)}" class="ct">৳</text></g></g>`}
+   return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="cg" cx=".35" cy=".3"><stop offset="0" stop-color="var(--goldhi)" stop-opacity=".55"/><stop offset="1" stop-color="var(--gold)" stop-opacity=".12"/></radialGradient></defs>${o}</svg>`},
+ barcode:()=>`<div class="bars b1"></div><div class="bars b2"></div><div class="bars b3"></div>`,
+ roll:()=>{const r=rng("roll");const names=["Cleanser","Sunscreen SPF50","Lip colour","Night cream","Shampoo","Hair oil","Body lotion","Toner","Serum","Face mask","Perfume","Kajal"];
+   const line=()=>{const n=names[Math.floor(r()*names.length)],v=(2+Math.floor(r()*36))*50;return `<p><span>${n}</span><i></i><b>৳${v.toLocaleString("en-IN")}</b></p>`};
+   const block=Array.from({length:40},(_,i)=>i%8===7?`<p class="tot"><span>Total</span><i></i><b>৳${((20+Math.floor(r()*60))*50).toLocaleString("en-IN")}</b></p><hr>`:line()).join("");
+   return `<div class="roll"><div class="paper">${block}${block}</div></div>`},
  drift:()=>""
 };
-function setBg(b){if(!BG[b])b="drift";root.dataset.bg=b;$("#bgx").innerHTML=BG[b]();$$("#bgs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.bg===b));store.set("dm-bg",b)}
+function setBg(b){if(!BG[b])b="guilloche";root.dataset.bg=b;$("#bgx").innerHTML=BG[b]();$$("#bgs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.bg===b));store.set("dk-bg",b)}
 $("#bgs").onclick=e=>{const b=e.target.closest("[data-bg]");if(!b)return;buzz(6);vt(()=>setBg(b.dataset.bg))};
 
 /* language */
@@ -958,7 +1002,7 @@ function route(){const id=location.hash.slice(1);if(P.some(p=>p.id===id)){if(cur
 addEventListener("popstate",()=>{vt(route)});
 addEventListener("hashchange",route);
 
-setBg(store.get("dm-bg","drift"));setSize(tsi);setContrast(store.get("dm-hc","1")==="1");setStill(store.get("dm-still","0")==="1");
+setBg(store.get("dk-bg","guilloche"));setSize(tsi);setContrast(store.get("dm-hc","1")==="1");setStill(store.get("dm-still","0")==="1");
 applyLang();route();
 setTimeout(()=>document.body.classList.remove("load"),1600);
 }
