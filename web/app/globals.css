@@ -38,8 +38,8 @@
   --color-clear:oklch(18% 0.008 60 / 0);
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   --font-serif:"Newsreader","Tiro Bangla",Georgia,serif;
-  --font-figure:"Space Mono","Hind Siliguri",ui-monospace,monospace;
-  --font-body:"Hanken Grotesk","Hind Siliguri",ui-sans-serif,sans-serif;
+  --font-figure:"Space Mono","Noto Sans Bengali",ui-monospace,monospace;
+  --font-body:"Hanken Grotesk","Noto Sans Bengali",ui-sans-serif,sans-serif;
   --ease-out:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.55,0,1,.45);--ease-in-out:cubic-bezier(.65,0,.35,1);
   --dur-micro:120ms;--dur-short:220ms;--dur-long:420ms;
   --space-3xs:2px;--space-2xs:4px;--space-xs:8px;--space-sm:12px;--space-md:16px;--space-lg:24px;--space-xl:40px;--space-2xl:64px;
@@ -463,4 +463,3 @@ html[lang=bn] .head h1{font-family:"Tiro Bangla",var(--font-serif);letter-spacin
 .dealbar .dl b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dealbar .dt{font-family:var(--font-figure);font-size:1.25rem;font-weight:700}
 .dealbar .chip.primary{min-height:44px;white-space:nowrap}
-@media (max-width:460px){.bar:has(.back):has(.savedlink) .mark b{display:none}}

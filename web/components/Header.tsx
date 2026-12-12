@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { dict, digits, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import { GROUPS } from "@/lib/categories";
 import { vt } from "@/lib/vt";
-import Logo from "./Logo";
+import Logo, { LogoMark } from "./Logo";
 import { BACKGROUNDS, readBg, setBg, type BgId } from "./Backdrop";
 
 const SIZES = [0.875, 1, 1.125, 1.25, 1.5];
@@ -109,6 +109,7 @@ export default function Header({ lang }: { lang: Lang }) {
       )}
       <Link className="mark" href="/" aria-label={`${t.brand} ${t.home}`}>
         <Logo />
+        <LogoMark size={40} />
         <b className="sr">{t.brand}</b>
         {isHome && <span lang="bn">দাম কত</span>}
       </Link>
