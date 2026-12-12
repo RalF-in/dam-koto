@@ -60,9 +60,19 @@ export const getShopCount = cache(async () => {
   return Number(r[0]?.n ?? 0);
 });
 
-export type Sort = "relevance" | "price" | "unit" | "saving";
+export type Sort = "relevance" | "price" | "price_desc" | "unit" | "saving" | "off";
+export const SORTS: Sort[] = ["relevance", "price", "price_desc", "unit", "saving", "off"];
 
-export type SearchArgs = {
+export type Filters = {
+  shops?: string[]; // sold at any of these shops
+  brand?: string; // brand_key (lowercase brand)
+  min?: number; // best price at least
+  max?: number; // best price at most
+  sale?: boolean; // on sale at some shop (at one of `shops` when given)
+  stock?: boolean; // in stock somewhere
+};
+
+export type SearchArgs = Filters & {
   q?: string;
   group?: string;
   type?: string;
@@ -72,8 +82,12 @@ export type SearchArgs = {
   limit?: number;
 };
 
-/** Search and browse in one query. Fuzzy matching uses pg_trgm word similarity. */
-export async function searchItems(a: SearchArgs): Promise<{ items: Item[]; total: number; tokens: string[] }> {
+type Built = { where: string[]; params: unknown[]; scores: string[]; tokens: string[] };
+
+const likeOf = (t: string) => "%" + t.replace(/[%_\\]/g, (c) => "\\" + c) + "%";
+
+/** WHERE clauses for a search; `omit` leaves one filter out (for its own facet counts). */
+function build(a: SearchArgs, omit?: "shops" | "brand"): Built {
   const tokens = expandQuery(a.q ?? "");
   const params: unknown[] = [];
   const p = (v: unknown) => (params.push(v), `$${params.length}`);
@@ -81,33 +95,101 @@ export async function searchItems(a: SearchArgs): Promise<{ items: Item[]; total
   if (a.type) where.push(`i.ptype = ${p(a.type)}`);
   else if (a.group) where.push(`i.ptype = any(${p(typesIn(a.group))})`);
   if (a.multi) where.push("i.shop_count > 1");
+  const shopF = a.shops?.length && omit !== "shops";
+  if (shopF) where.push(`i.shops && ${p(a.shops)}::text[]`);
+  if (a.brand && omit !== "brand") where.push(`i.brand_key = ${p(a.brand)}`);
+  if (a.min) where.push(`i.best_price >= ${p(a.min)}`);
+  if (a.max) where.push(`i.best_price <= ${p(a.max)}`);
+  if (a.sale) where.push(shopF ? `i.sale_shops && ${p(a.shops)}::text[]` : "cardinality(i.sale_shops) > 0");
+  if (a.stock) where.push("i.any_stock");
   const scores: string[] = [];
   for (const t of tokens) {
     // LIKE and <% can both use the trigram index (bitmap OR); ptype uses its btree index
     const k = p(t);
-    const like = p("%" + t.replace(/[\\%_]/g, (c) => "\\" + c) + "%");
+    const like = p(likeOf(t));
     const ty = TYPE_WORDS[t] ? ` or i.ptype = ${p(TYPE_WORDS[t])}` : "";
     where.push(`(i.search_text like ${like} or ${k} <% i.search_text${ty})`);
     scores.push(`(case when i.search_text like ${like} then 1 else word_similarity(${k}, i.search_text) end)`);
   }
-  if (tokens.length) scores.push(`(case when lower(coalesce(i.brand,'')) like ${p(tokens[0] + "%")} then 0.5 else 0 end)`);
+  return { where, params, scores, tokens };
+}
+
+const TRGM = "select set_config('pg_trgm.word_similarity_threshold', '0.5', true)";
+async function run(tokens: string[], text: string, params: unknown[]) {
+  return tokens.length ? (await tx([[TRGM, []], [text, params]]))[1] : await q(text, params);
+}
+
+/** Search and browse in one query. Fuzzy matching uses pg_trgm word similarity. */
+export async function searchItems(a: SearchArgs): Promise<{ items: Item[]; total: number; tokens: string[] }> {
+  const { where, params, scores, tokens } = build(a);
+  if (tokens.length) {
+    params.push(tokens[0] + "%");
+    scores.push(`(case when lower(coalesce(i.brand,'')) like $${params.length} then 0.5 else 0 end)`);
+  }
   const score = scores.length ? scores.join(" + ") : "0";
   const sort = a.sort ?? (tokens.length ? "relevance" : "price");
   const order =
     sort === "price" ? "i.any_stock desc, i.best_price asc" :
+    sort === "price_desc" ? "i.any_stock desc, i.best_price desc" :
     sort === "unit" ? "i.any_stock desc, i.per_unit asc nulls last, i.best_price" :
     sort === "saving" ? "i.saving desc nulls last, i.best_price" :
-    "score desc, i.any_stock desc, i.shop_count desc, i.best_price asc";
+    sort === "off" ? "i.off_pct desc nulls last, i.saving desc nulls last" :
+    tokens.length ? "score desc, i.any_stock desc, i.shop_count desc, i.best_price asc" :
+    "i.any_stock desc, i.shop_count desc, i.saving desc nulls last";
   const limit = Math.min(a.limit ?? 24, 60);
   const offset = Math.max(0, ((a.page ?? 1) - 1) * limit);
   const text = `select ${ITEM_COLS}, ${score} score, count(*) over() total
     from site_item i join shops s on s.slug = i.best_shop
     where ${where.join(" and ")}
     order by ${order}, i.key limit ${limit} offset ${offset}`;
-  const rows = tokens.length
-    ? (await tx([["select set_config('pg_trgm.word_similarity_threshold', '0.5', true)", []], [text, params]]))[1]
-    : await q(text, params);
+  const rows = await run(tokens, text, params);
   return { items: rows.map(toItem), total: Number(rows[0]?.total ?? 0), tokens };
+}
+
+export type Facets = {
+  shops: { slug: string; name: string; n: number }[];
+  brands: { key: string; name: string; n: number }[];
+};
+
+/** Counts for the filter panel: each facet ignores its own selection, so you can switch. */
+export async function getFacets(a: SearchArgs): Promise<Facets> {
+  const s = build(a, "shops");
+  const b = build(a, "brand");
+  const [shops, brands] = await Promise.all([
+    run(s.tokens, `select x.slug, sh.name, count(*) n from site_item i cross join lateral unnest(i.shops) x(slug)
+      join shops sh on sh.slug = x.slug where ${s.where.join(" and ")} group by 1, 2 order by 3 desc`, s.params),
+    run(b.tokens, `select i.brand_key, max(i.brand) name, count(*) n from site_item i
+      where ${b.where.join(" and ")} and i.brand_key is not null group by 1 order by 3 desc, 1 limit 60`, b.params),
+  ]);
+  const brandList = brands.map((r) => ({ key: String(r.brand_key), name: String(r.name), n: Number(r.n) }));
+  // keep the chosen brand in the list even when it is not in the top 60
+  if (a.brand && !brandList.some((x) => x.key === a.brand)) brandList.unshift({ key: a.brand, name: a.brand, n: 0 });
+  return {
+    shops: shops.map((r) => ({ slug: String(r.slug), name: String(r.name), n: Number(r.n) })),
+    brands: brandList,
+  };
+}
+
+type SP = Record<string, string | string[] | undefined>;
+
+/** Reads filters from URL search params (shared by search and category pages). */
+export function filtersFrom(sp: SP): Filters & { sort?: Sort } {
+  const one = (k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[])[0] : (sp[k] as string | undefined));
+  const all = (k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[]) : sp[k] ? [sp[k] as string] : []);
+  const int = (k: string) => {
+    const n = Math.round(Number(one(k)));
+    return n > 0 ? n : undefined;
+  };
+  const sort = one("sort") as Sort | undefined;
+  return {
+    shops: all("shop").flatMap((x) => x.split(",")).filter((x) => /^[a-z0-9-]{2,30}$/.test(x)).slice(0, 10),
+    brand: one("brand")?.toLowerCase().slice(0, 80) || undefined,
+    min: int("min"),
+    max: int("max"),
+    sale: one("sale") === "1",
+    stock: one("stock") === "1",
+    sort: sort && SORTS.includes(sort) ? sort : undefined,
+  };
 }
 
 /** "Dropped today": biggest drops since the previous check; falls back to the biggest discounts. */

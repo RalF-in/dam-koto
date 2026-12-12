@@ -9,6 +9,7 @@ import { itemHref, keyFromParam, sizeLabel } from "@/lib/format";
 import { TYPES, typeName } from "@/lib/categories";
 import Pic from "@/components/Pic";
 import Compare from "@/components/Compare";
+import PhotoZoom from "@/components/PhotoZoom";
 import HistoryChart from "@/components/HistoryChart";
 import BudgetBox from "@/components/BudgetBox";
 
@@ -66,7 +67,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   return (
     <main>
       <div className="p-head">
-        <Pic p={{ key: item.key, brand: item.brand, name: item.name, image: item.image, size }} alt={t.imgAlt(item.name)} eager />
+        <PhotoZoom p={{ key: item.key, brand: item.brand, name: item.name, image: item.image, size }} alt={t.imgAlt(item.name)} lang={lang} shop={item.bestShopName} />
         <div>
           <h1>{item.name}</h1>
           <p className="pmeta">
