@@ -11,6 +11,7 @@ ap.add_argument("shop", choices=MODS)
 ap.add_argument("--limit", type=int, default=0)
 ap.add_argument("--budget-minutes", type=float, default=300)
 ap.add_argument("--delay", type=float, default=1.0)
+ap.add_argument("--fresh-hours", type=float, default=20, help="skip pages fetched this recently (0 = refetch all)")
 a = ap.parse_args()
 common.DELAY = a.delay
 
@@ -19,7 +20,7 @@ conn = db.connect()
 db.migrate(conn)
 sid = db.shop_id(conn, a.shop)
 urls = mod.product_urls()
-done = db.fresh_urls(conn, sid)
+done = db.fresh_urls(conn, sid, a.fresh_hours) if a.fresh_hours > 0 else set()
 todo = [u for u in urls if u not in done]
 if a.limit:
     todo = todo[: a.limit]
