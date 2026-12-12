@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       limit: { description: "Max products per shop (0 = all)", default: "0" }
+      shops: { description: "Shops as a JSON list, e.g. [\"beautybooth\"] (blank = all)", default: "" }
   schedule:
     - cron: "0 22 * * *"   # 04:00 Dhaka time
 jobs:
@@ -11,7 +12,8 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix: { shop: [shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno] }
+      matrix:
+        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno"]') }}
     concurrency:
       group: crawl-${{ matrix.shop }}
       cancel-in-progress: false
