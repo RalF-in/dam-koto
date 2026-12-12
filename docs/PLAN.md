@@ -1,4 +1,4 @@
-# Duper Mart: Plan from Spike to Public Launch
+# Dam Koto: Plan from Spike to Public Launch
 
 Published copy: https://claude.ai/artifact/LdhTzZhq7trJDpE6pVZwxq (as of 2026-12-08)
 
@@ -26,7 +26,7 @@ The spike below finishes this check from a network that can reach the shops.
 
 ## Spike results (2026-12-10, run from GitHub Actions)
 
-The probe in `scrapers/spike/` ran from GitHub Actions, where the shops are reachable. It corrected my first guesses: Shajgoj's shop is not WooCommerce.
+The probe scripts (since removed; see git history) ran from GitHub Actions, where the shops are reachable. It corrected my first guesses: Shajgoj's shop is not WooCommerce.
 
 | Shop | Category | Result | Best collection method |
 | --- | --- | --- | --- |
@@ -96,6 +96,7 @@ Design work waits for Al's taste answers. Features are grouped by when they ship
 | Total cost with delivery | Price plus delivery fee inside and outside Dhaka, free-delivery thresholds, cash on delivery availability | Per-shop delivery rules, collected from shop pages once and stored in a `shop_delivery` table; per-product free-shipping flags (Shajgoj already has one) |
 | Bangla and English search, including Banglish | Finds "লিপস্টিক", "lipstick" and "lipstik" alike | Product titles, brand names, a transliteration and synonym list we build |
 | "Similar for less" on every product page | Lists products from other shops with the same type, brand tier and size, ranked by price per unit. Matters because most products are sold by only one shop. | Size and unit parsed reliably (ml, g, pieces), product type from the category path and title, a brand-tier label we assign by hand to start |
+| Budget box ("similar under ৳X") | A max-price filter on "similar for less": the visitor types a budget and sees only alternatives at or under it, still ranked by price per unit. Approved by Al 2026-12-11. | Reliable integer taka prices (already normalized) and in-stock flag, so over-budget and sold-out items are left out; a budget in a URL parameter so results can be shared |
 | Price per ml or gram | Shown on every listing, so different sizes can be compared | `size_value` and `size_unit` on every listing, parsed from the size field or the title (for example "30ml", "23gm", "2 x 50g") and checked by tests |
 | Deals feed | All current discounts across shops, sorted by real savings (after the fake-discount check), not by the shop's claimed percent | Regular price, sale price and their history; sale end dates where published |
 
@@ -108,9 +109,9 @@ Single-shop products are normal, not a gap. Each gets a full page labelled "Only
 - Weekly deals digest, formatted for sharing in Facebook groups.
 - Sale pages for Eid and Pohela Boishakh.
 - **Basket compare.** Pick several products and see the cheapest single shop, or the best split across shops, for the whole cart with delivery included. With 2 to 3 shops the best split can be found by trying every combination, so no complex optimizer is needed. It depends on the delivery rules table, stock status, and each shop's free-delivery threshold.
-- **Ask Duper.** A natural-language finder, for example "best sunscreen under ৳1000 for oily skin". Design: an LLM turns the question into filters (category, price limit, skin type, brand), our database finds and ranks real products, and the LLM writes a short explanation from those rows only. It never invents products or prices.
+- **Ask Dam Koto.** A natural-language finder, for example "best sunscreen under ৳1000 for oily skin". Design: an LLM turns the question into filters (category, price limit, skin type, brand), our database finds and ranks real products, and the LLM writes a short explanation from those rows only. It never invents products or prices.
   - **Guardrails:** recommend only products in our catalog and show their shop prices; refuse medical claims and say "check with a dermatologist" for skin conditions; cap questions per visitor per day and cap total daily spend; log questions to improve search, with no personal data.
-  - **Cost rule (decided 2026-12-11):** keep it free. Ask Duper is built only if a free AI service or API can be integrated; otherwise it stays on hold. Before building I check candidates such as the free tiers of Google's Gemini API, Cloudflare Workers AI and Groq, and confirm for each that the terms allow commercial use, whether prompts may be used for training, the daily limits, and that the free tier is not likely to vanish. If none qualifies, a no-AI version still ships: ordinary search with filters such as category, price limit and brand, typed or chosen from menus. It comes after the matcher and price-per-unit are solid.
+  - **Cost rule (decided 2026-12-11):** keep it free. Ask Dam Koto is built only if a free AI service or API can be integrated; otherwise it stays on hold. Before building I check candidates such as the free tiers of Google's Gemini API, Cloudflare Workers AI and Groq, and confirm for each that the terms allow commercial use, whether prompts may be used for training, the daily limits, and that the free tier is not likely to vanish. If none qualifies, a no-AI version still ships: ordinary search with filters such as category, price limit and brand, typed or chosen from menus. It comes after the matcher and price-per-unit are solid.
 
 ### Later
 
@@ -123,6 +124,29 @@ Single-shop products are normal, not a gap. Each gets a full page labelled "Only
 - The schema gains `shop_delivery` (fee inside Dhaka, fee outside, free-delivery threshold, COD flag, last checked) and a seller-status field on `listings`.
 - Price history is now part of the launch, so no snapshot may ever be deleted.
 - Messenger and WhatsApp alerts depend on their official business APIs and terms. Check before promising them.
+
+## Shop survey and crawl waves (2026-12-11)
+
+Al wants every branded, fixed-price cosmetics shop eventually. Shops are added in waves: Shajgoj and Beautybooth first, then two more now, three to five for the private beta, the rest after launch. All checks ran from GitHub Actions, since the cloud sandbox gets proxy 403s from BD shop sites. Access is public pages, robots.txt respected, about one request per second.
+
+| Rank | Shop | Catalogue | Data access | Effort | Status |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Shajgoj | about 23,400 | Sitemap, page data and JSON-LD | Done | Crawled |
+| 0 | Beautybooth BD | about 8,500 | Sitemap, JSON-LD | Done | Crawled |
+| 1 | Pixie La Bella (pixielabellabangladesh.com) | about 1,320 | Shopify `/products.json`: price, compare-at price (108 of the first 250 are on sale), stock, variants. robots.txt allows all. | Easy: 6 requests for the whole catalogue | Crawler added 2026-12-11 |
+| 2 | Korean Shop BD (koreanshopbd.com) | about 2,550 | One sitemap, product pages with JSON-LD Product (price, SKU, brand, category, rating, shipping fee 80). robots.txt allows all. | Easy: about 2,550 page fetches | Crawler added 2026-12-11 |
+| 3 | Shwapno | many; cosmetics are a small share of grocery | Product sitemaps (about 30 files); robots.txt blocks any URL with `?`. Page format not checked yet. | Medium: needs a beauty-only filter | Beta wave |
+| 4 | Arogga (pharmacy, has a beauty section) | beauty share unknown | Next.js app, about 8,500 sitemap entries, no JSON-LD on category pages. robots.txt allows crawling. | Medium: page data parsing | Beta wave |
+| 5 | Daraz Mall (official stores) | very large | Sitemap of 10,000-URL files; product pages are a JavaScript app with no JSON-LD found | Hard: needs the Mall-store filter and a page-data parser; their terms need a read | Post-launch |
+| 6 | Chaldal | grocery with some beauty | Reachable; robots.txt has content-signal terms that need reading before any crawl | Unknown | Post-launch, after the terms review |
+| 2b | Rupchorcha (rupchorcha.com) | about 1,880 | Shopify `/products.json`, robots.txt allows crawling. K-beauty plus Unilever-style mainstream brands. | Easy: 8 requests | Crawler added 2026-12-12 |
+| 7 | CosmeticsBD (cosmeticsbd.com) | 63 products | WooCommerce Store API works (prices in minor units) | Easy but too small to matter | Skip for now |
+| - | Rokomari | beauty brand pages | Cloudflare challenge returns 403 to bots | Blocked; we do not evade it | Skip |
+| - | Glowza BD, Rosa, Skin Cafe's own site, Othoba, Priyoshop | | Glowza returned 503; Rosa (rosa.com.bd) turned out to be bathroom ware; Skin Cafe has no site of its own (sold through Rokomari, Arogga, Othoba); Othoba and Priyoshop publish no usable sitemap | Not candidates | Skip |
+
+**Recommendation.** Build Pixie La Bella and Korean Shop BD now (done). Pixie La Bella stocks mainstream makeup and body-care brands (Maybelline, Vaseline) that overlap with Shajgoj. Korean Shop BD stocks K-beauty that overlaps with both Shajgoj and Beautybooth, and its JSON-LD already includes the shipping fee, which feeds the total-cost feature. For the private beta add Shwapno's beauty aisle and Arogga's beauty section, which both carry everyday brands. Leave Daraz Mall and Chaldal until after launch, because their pages need heavier parsing and their terms need a read. Still to find: independent Dhaka beauty shops on Shopify or WooCommerce, which the same crawler patterns cover in about an hour each. Worth checking the shop list Al knows from Facebook.
+
+Matcher change: with three or more shops, a listing can join a product that an earlier shop pair created, and the pair step runs for every shop pair. Keep one listing per shop per product.
 
 ## Phase 0: the technical spike (week 1)
 

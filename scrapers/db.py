@@ -6,6 +6,11 @@ from psycopg.types.json import Jsonb
 SHOPS = {
     "shajgoj": ("Shajgoj", "https://shop.shajgoj.com"),
     "beautybooth": ("Beautybooth BD", "https://beautybooth.com.bd"),
+    "pixie": ("Pixie La Bella", "https://pixielabellabangladesh.com"),
+    "koreanshop": ("Korean Shop BD", "https://koreanshopbd.com"),
+    "rupchorcha": ("Rupchorcha", "https://rupchorcha.com"),
+    "arogga": ("Arogga", "https://www.arogga.com"),
+    "shwapno": ("Shwapno", "https://www.shwapno.com"),
 }
 
 
@@ -52,3 +57,10 @@ def save(conn, sid, rec):
 def fresh_urls(conn, sid, hours=20):
     return {r[0] for r in conn.execute(
         "select url from listings where shop_id=%s and last_seen > now() - make_interval(hours => %s)", (sid, hours))}
+
+
+def refresh_site(conn):
+    """Rebuild the website's read models (db/refresh_site.sql) so the site shows tonight's prices."""
+    path = os.path.join(os.path.dirname(__file__), "..", "db", "refresh_site.sql")
+    conn.execute(open(path).read())
+    print("refreshed site_listing and site_item")

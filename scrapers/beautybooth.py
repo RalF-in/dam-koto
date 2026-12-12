@@ -1,5 +1,5 @@
 """Beautybooth BD: product sitemap -> product page -> JSON-LD Product."""
-from common import fetch, sitemap_locs, to_taka, excerpt, jsonld_blocks, find_type, new_record
+from common import fetch, sitemap_locs, to_taka, excerpt, jsonld_blocks, find_type, new_record, embedded_prices
 
 BASE = "https://beautybooth.com.bd"
 
@@ -23,8 +23,10 @@ def parse(url, html):
     rec["brand"] = b.get("name") if isinstance(b, dict) else b
     rec["image_url"] = ld.get("image")
     rec["description_excerpt"] = excerpt(ld.get("description"))
-    rec["sale_price"] = to_taka(offer.get("price"))
-    rec["regular_price"] = rec["sale_price"]  # regular price not in JSON-LD; page check pending
+    # JSON-LD "price" is the list (struck-through) price; the selling price is main_price in the app data
+    list_price = to_taka(offer.get("price"))
+    ep = embedded_prices(html, url.rstrip("/").rsplit("/", 1)[-1], "main_price", "stroked_price")
+    rec["regular_price"], rec["sale_price"] = ep if ep else (list_price, list_price)
     rec["in_stock"] = "InStock" in str(offer.get("availability", "")) if offer else None
     rec["attributes"] = {"product_id": ld.get("productID")}
     rec["raw"] = {"jsonld": ld}

@@ -95,7 +95,9 @@ def pair(conn, slug_a, slug_b):
                     best_for_b[b["id"]] = (rank, a["id"])
     stats = {"auto": 0, "review": 0}
     samples = {"auto": [], "review": []}
-    conn.execute("delete from match_candidates where status in ('auto','review') and listing_a in (select id from listings where shop_id=(select id from shops where slug=%s))", (slug_a,))
+    conn.execute("""delete from match_candidates where status in ('auto','review')
+                    and listing_a in (select id from listings where shop_id=(select id from shops where slug=%s))
+                    and listing_b in (select id from listings where shop_id=(select id from shops where slug=%s))""", (slug_a, slug_b))
     risky_ids = set()
     for a, b, score, risky in found:
         mutual = best_for_a[a["id"]][1] == b["id"] and best_for_b[b["id"]][1] == a["id"]
@@ -114,10 +116,21 @@ def pair(conn, slug_a, slug_b):
 
 
 def promote(conn):
-    """Turn 'auto' pairs into canonical products and matches, once per listing."""
+    """Turn 'auto' pairs into canonical products and matches. With three or more shops a listing may already
+    belong to a product (from an earlier shop pair); then the other listing joins that product."""
     n = 0
     for la, lb, in conn.execute("select listing_a,listing_b from match_candidates where status='auto' order by score desc").fetchall():
-        if conn.execute("select 1 from matches where listing_id in (%s,%s)", (la, lb)).fetchone():
+        pa = conn.execute("select product_id from matches where listing_id=%s", (la,)).fetchone()
+        pb = conn.execute("select product_id from matches where listing_id=%s", (lb,)).fetchone()
+        if pa and pb:
+            continue                                   # both placed already; conflicts need a human
+        if pa or pb:
+            pid, joiner = (pa[0], lb) if pa else (pb[0], la)
+            # one listing per shop per product: skip if that shop is already in the product
+            if conn.execute("""select 1 from matches m join listings l on l.id=m.listing_id
+                               where m.product_id=%s and l.shop_id=(select shop_id from listings where id=%s)""", (pid, joiner)).fetchone():
+                continue
+            conn.execute("insert into matches(listing_id,product_id,confidence,confirmed_by,confirmed_at) values (%s,%s,%s,'auto',now())", (joiner, pid, 0.93))
             continue
         brand, title, sv, su, cat = conn.execute("select brand,title,size_value,size_unit,category_id from listings where id=%s", (la,)).fetchone()
         pid = conn.execute("insert into products(category_id,brand,name,size_value,size_unit) values (%s,%s,%s,%s,%s) returning id", (cat, brand, title, sv, su)).fetchone()[0]
@@ -128,13 +141,19 @@ def promote(conn):
 
 
 if __name__ == "__main__":
-    a, b = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else ("shajgoj", "beautybooth")
     conn = db.connect()
     db.migrate(conn)
     fill_normalized(conn)
-    stats, samples, na, nb = pair(conn, a, b)
-    made = promote(conn)
-    print(f"RESULT {a}={na} {b}={nb} auto={stats['auto']} review={stats['review']} products_created={made}")
-    for k in ("auto", "review"):
-        for s in samples[k]:
-            print(k.upper(), s)
+    if len(sys.argv) > 2:
+        pairs = [(sys.argv[1], sys.argv[2])]
+    else:   # every pair of shops that has listings, oldest shop first so new shops join existing products
+        slugs = [r[0] for r in conn.execute("select s.slug from shops s where exists (select 1 from listings l where l.shop_id=s.id) order by s.id")]
+        pairs = [(a, b) for i, a in enumerate(slugs) for b in slugs[i + 1:]]
+    for a, b in pairs:
+        stats, samples, na, nb = pair(conn, a, b)
+        made = promote(conn)
+        print(f"RESULT {a}={na} {b}={nb} auto={stats['auto']} review={stats['review']} products_created={made}")
+        for k in ("auto", "review"):
+            for s in samples[k]:
+                print(k.upper(), s)
+    db.refresh_site(conn)

@@ -2,7 +2,7 @@
 import json, re, time
 import requests
 
-UA = "DuperMartBot/0.1 (price comparison; contact via github.com/RalF-in/duper-mart)"
+UA = "DamKotoBot/0.1 (price comparison; contact via github.com/RalF-in/dam-koto)"
 DELAY = 2.0
 _s = requests.Session()
 _s.headers["User-Agent"] = UA
@@ -72,3 +72,39 @@ def new_record(shop, url):
             "category_path": [], "image_url": None, "description_excerpt": None,
             "regular_price": None, "sale_price": None, "in_stock": None, "rating": None,
             "attributes": {}, "raw": None}
+
+
+def embedded_prices(html, slug, sale_key, regular_key, window=700):
+    """(regular, sale) for this product from the page's embedded app data (Next.js RSC payload).
+
+    Some shops put only the list price in JSON-LD while the real selling price lives in the
+    app data next to the product's slug. The page also embeds related products, so we take
+    the price keys nearest to an occurrence of this product's own slug.
+    """
+    if not slug:
+        return None
+    h = html.replace('\\"', '"')
+    num = r'"?(-?\d+(?:\.\d+)?)"?'
+    for m in re.finditer(r'"slug"\s*:\s*"' + re.escape(slug) + '"', h):
+        lo, hi = max(0, m.start() - window), m.end() + window
+        seg = h[lo:hi]
+        pos = m.start() - lo
+
+        def nearest(key):
+            best = None
+            for k in re.finditer(r'"' + key + r'"\s*:\s*' + num, seg):
+                d = abs(k.start() - pos)
+                # stop at another product's slug between this one and the key
+                a, b = sorted((k.start(), pos))
+                if re.search(r'"slug"\s*:', seg[a + 1:b]):
+                    continue
+                if best is None or d < best[0]:
+                    best = (d, float(k.group(1)))
+            return best[1] if best else None
+
+        sale, regular = nearest(sale_key), nearest(regular_key)
+        if sale is not None and sale > 0:
+            sale_t = int(round(sale))
+            reg_t = int(round(regular)) if regular and regular > 0 else sale_t
+            return max(reg_t, sale_t), sale_t
+    return None

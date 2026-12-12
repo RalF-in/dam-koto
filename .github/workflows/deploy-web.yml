@@ -1,0 +1,83 @@
+name: Deploy website
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/deploy-web.yml"]
+  workflow_dispatch:
+concurrency: { group: deploy-web, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: web } }
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Read the Cloudflare secrets
+        # Tolerates a secret pasted with extra lines, spaces or a NAME= prefix:
+        # takes the line that looks like the value and says which one it used.
+        env:
+          RAW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          RAW_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Cloudflare's token page shows a two-line curl test command with the token after
+          # "Authorization: Bearer"; if that was pasted, take the token out of it.
+          printf '%s\n' "$RAW_TOKEN" | grep -qi bearer && echo "token secret contains a 'Bearer' line"
+          printf '%s\n' "$RAW_TOKEN" | grep -qi curl && echo "token secret contains a curl command"
+          echo "token secret: $(printf '%s\n' "$RAW_TOKEN" | grep -c .) non-empty line(s)"
+          tok=$(printf '%s\n' "$RAW_TOKEN" | grep -oE 'Bearer[[:space:]]+[A-Za-z0-9_-]{30,}' | awk '{print $2}' | head -1)
+          [ -n "$tok" ] || tok=$(printf '%s\n' "$RAW_TOKEN" | grep -oE '[A-Za-z0-9_-]{36,}' | head -1)
+          acc=$(printf '%s\n' "$RAW_ACCOUNT" | grep -oE '[0-9a-fA-F]{32}' | head -1)
+          [ -n "$tok" ] || { echo "::error::CLOUDFLARE_API_TOKEN has no line that looks like an API token"; exit 1; }
+          [ -n "$acc" ] || { echo "::error::CLOUDFLARE_ACCOUNT_ID has no line that looks like a 32-character account ID"; exit 1; }
+          echo "::add-mask::$tok"; echo "::add-mask::$acc"
+          { echo "CLOUDFLARE_API_TOKEN=$tok"; echo "CLOUDFLARE_ACCOUNT_ID=$acc"; } >> "$GITHUB_ENV"
+      - name: Make sure the account has a workers.dev subdomain
+        # A new Cloudflare account has none, and wrangler cannot create one without a prompt.
+        # Registers "damkoto" (or a variant if taken); it can be renamed later in the dashboard.
+        run: |
+          api=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain
+          cur=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r '.result.subdomain // empty')
+          if [ -n "$cur" ]; then echo "workers.dev subdomain: $cur"; exit 0; fi
+          for name in damkoto damkoto-bd dam-koto-bd damkoto-dhaka; do
+            out=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$name\"}" "$api")
+            if [ "$(echo "$out" | jq -r .success)" = true ]; then echo "registered $name.workers.dev"; exit 0; fi
+            echo "$name: $(echo "$out" | jq -c '.errors')"
+          done
+          echo "::error::Could not register a workers.dev subdomain"; exit 1
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npx opennextjs-cloudflare build
+      - name: Deploy to Cloudflare Workers
+        run: |
+          npx opennextjs-cloudflare deploy 2>&1 | tee /tmp/deploy.log
+          if grep -q "ERROR" /tmp/deploy.log; then exit 1; fi
+      - name: Set DATABASE_URL secret on the Worker
+        run: printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Smoke test the live site
+        run: |
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
+          echo "Live at $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          get() {  # retry for up to ~6 minutes: a new workers.dev subdomain takes a while to resolve
+            for i in $(seq 1 36); do
+              code=$(curl -s -o /tmp/page.html -w '%{http_code} %{time_total}s' "$url$1") && [ "${code%% *}" = 200 ] && return 0
+              sleep 10
+            done
+            return 1
+          }
+          check() {
+            if get "$1"; then
+              echo "$1 -> $code, $(grep -o 'class="result"' /tmp/page.html | wc -l) result rows, title: $(grep -oE '<title>[^<]*' /tmp/page.html | head -1 | cut -c8-)" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$1 -> $code" | tee -a "$GITHUB_STEP_SUMMARY"; head -c 3000 /tmp/page.html; exit 1
+            fi
+          }
+          check /
+          prod=$(grep -oE 'href="/p/[^"]+' /tmp/page.html | head -1 | cut -c7-)
+          for path in "/search?q=sunscrin" "/search?q=%E0%A6%AB%E0%A7%87%E0%A6%B8%E0%A6%93%E0%A7%9F%E0%A6%BE%E0%A6%B6" /deals /c/skincare "$prod"; do check "$path"; done

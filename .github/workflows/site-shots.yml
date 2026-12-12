@@ -1,0 +1,23 @@
+name: Screenshot the live site
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "Site URL", default: "https://dam-koto.dam-koto-bd.workers.dev" }
+permissions: { contents: write }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+        working-directory: web
+      - run: mkdir -p /tmp/shots && node scripts/shots.mjs "${{ inputs.url }}" /tmp/shots | tee /tmp/shots/log.txt
+        working-directory: web
+      - name: Push screenshots to the site-shots branch
+        run: |
+          cd /tmp/shots && git init -q -b site-shots && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Screenshots of ${{ inputs.url }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-shots
