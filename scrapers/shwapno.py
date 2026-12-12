@@ -42,11 +42,14 @@ def parse(url, html):
     if not crumbs or not crumbs[0].startswith("Beauty"):
         raise ValueError("not a beauty item")
     offer = p.get("offers") or {}
-    m = re.search(r'"price":\{"price":"[^"]*","priceValue":(\d+(?:\.\d+)?),"discountAmountValue":(\d+(?:\.\d+)?)', f)
-    price = to_taka(m.group(1)) if m else to_taka(offer.get("price"))
+    # the price object may start with oldPrice/oldPriceValue when discounted, so read keys, not their order
+    blk = re.search(r'"price":\{[^{}]*"priceValue":[^{}]*\}', f)
+    val = lambda k: (lambda m: to_taka(m.group(1)) if m else None)(re.search(r'"%s":(\d+(?:\.\d+)?)' % k, blk.group(0))) if blk else None
+    price = val("priceValue") or to_taka(offer.get("price"))
     if not price:
         raise ValueError("no price")
-    disc = to_taka(m.group(2)) if m else 0
+    old = val("oldPriceValue")
+    disc = (old - price) if old and old > price else (val("discountAmountValue") or 0)
     rec = new_record("shwapno", url)
     name = re.sub(r"^Shop\s+|\s+at Shwapno\.com$", "", (p.get("name") or "").strip())
     rec["title"] = name
