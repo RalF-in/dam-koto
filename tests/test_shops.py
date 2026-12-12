@@ -1,6 +1,6 @@
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scrapers"))
-import pixie, koreanshop
+import pixie, koreanshop, beautybooth
 
 
 def test_pixie_brand_from_tags():
@@ -73,3 +73,27 @@ def test_shwapno_parse_beauty_and_reject_food():
     import pytest
     with pytest.raises(ValueError):
         shwapno.parse("u", page("Grocery"))
+
+
+BB = r'''<script type="application/ld+json">{"@type":"Product","name":"Wishcare Hair Growth Serum Concentrate 30ml","sku":"1",
+"brand":{"@type":"Brand","name":"Wishcare"},"offers":{"@type":"Offer","price":1700,"availability":"https://schema.org/InStock","priceCurrency":"BDT"}}</script>
+<script>self.__next_f.push([1,"{\"slug\":\"other-serum\",\"has_discount\":true,\"stroked_price\":1850,\"main_price\":1100,\"discount_end_time\":\"\"},
+{\"id\":4579,\"choice_options\":[],\"has_discount\":true,\"stroked_price\":1700,\"main_price\":1200,\"app_price\":null,\"slug\":\"wishcare-hair-growth-serum-concentrate-30ml\"},
+{\"slug\":\"next-one\",\"has_discount\":true,\"stroked_price\":999,\"main_price\":10}"])</script>'''
+
+
+def test_beautybooth_uses_selling_price_not_list_price():
+    r = beautybooth.parse("https://beautybooth.com.bd/product/wishcare-hair-growth-serum-concentrate-30ml", BB)
+    assert (r["regular_price"], r["sale_price"]) == (1700, 1200)
+    # no embedded data: fall back to JSON-LD
+    r = beautybooth.parse("https://beautybooth.com.bd/product/missing", BB)
+    assert (r["regular_price"], r["sale_price"]) == (1700, 1700)
+
+
+def test_koreanshop_discount_price():
+    html = KSB + r'''<script>self.__next_f.push([1,"{\"result\":{\"slug\":\"x\",\"name\":\"The Face Shop\",\"price\":1100,\"discountPrice\":950,
+\"relatedProducts\":[{\"slug\":\"y\",\"price\":2500,\"discountPrice\":2300}]}}"])</script>'''
+    r = koreanshop.parse("https://koreanshopbd.com/product/x", html)
+    assert (r["regular_price"], r["sale_price"]) == (1100, 950)
+    r = koreanshop.parse("https://koreanshopbd.com/product/y", html)
+    assert (r["regular_price"], r["sale_price"]) == (2500, 2300)

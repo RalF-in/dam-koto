@@ -1,5 +1,5 @@
 """Korean Shop Bangladesh (koreanshopbd.com): single sitemap -> product page -> JSON-LD Product."""
-from common import fetch, sitemap_locs, to_taka, excerpt, jsonld_blocks, find_type, new_record
+from common import fetch, sitemap_locs, to_taka, excerpt, jsonld_blocks, find_type, new_record, embedded_prices
 
 BASE = "https://koreanshopbd.com"
 
@@ -26,9 +26,9 @@ def parse(url, html):
     rec["image_url"] = img[0] if isinstance(img, list) and img else img
     rec["description_excerpt"] = excerpt(ld.get("description"))
     price = to_taka(offer.get("price"))
-    # the JSON-LD only carries the current price (priceSpecification is the same number), like Beautybooth
-    rec["sale_price"] = price
-    rec["regular_price"] = price
+    # JSON-LD carries the list price; the discounted price is discountPrice in the app data
+    ep = embedded_prices(html, url.rstrip("/").rsplit("/", 1)[-1], "discountPrice", "price")
+    rec["regular_price"], rec["sale_price"] = ep if ep else (price, price)
     rec["in_stock"] = "InStock" in str(offer.get("availability", "")) if offer else None
     ar = ld.get("aggregateRating") or {}
     rec["rating"] = ar.get("ratingValue")
