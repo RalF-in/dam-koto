@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix: { shop: [shajgoj, beautybooth, pixie, koreanshop, rupchorcha] }
+      matrix: { shop: [shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno] }
     concurrency:
       group: crawl-${{ matrix.shop }}
       cancel-in-progress: false
