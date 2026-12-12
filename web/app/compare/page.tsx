@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Compare side by side", robots: { index: false } };
 
 export default async function ComparePage({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
-  const keys = [...new Set(((await searchParams).k ?? "").split(",").filter((k) => /^[pl]\d+$/.test(k)))].slice(0, 4);
+  const keys = [...new Set(((await searchParams).k ?? "").split(",").filter((k) => /^[pl]\d+$/.test(k)))].slice(0, 20);
   if (keys.length < 1) notFound();
   const lang = await getLang();
   const t = dict(lang);

@@ -12,7 +12,7 @@ export default function SavedList({ lang }: { lang: Lang }) {
   const [picked, setPicked] = useState<string[] | null>(null);
   const sel = (picked ?? list.slice(0, 2).map((x) => x.key)).filter((k) => list.some((x) => x.key === k));
   if (!list.length) return <p className="notice">{t.savedEmpty}</p>;
-  const flip = (k: string) => { buzz(6); setPicked(sel.includes(k) ? sel.filter((x) => x !== k) : [...sel, k].slice(-4)); };
+  const flip = (k: string) => { buzz(6); setPicked(sel.includes(k) ? sel.filter((x) => x !== k) : [...sel, k].slice(-20)); };
   return (
     <>
       <ul className="results saved">

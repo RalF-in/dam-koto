@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { dict, digits, LANG_COOKIE, type Lang } from "@/lib/i18n";
 import { GROUPS } from "@/lib/categories";
 import { vt } from "@/lib/vt";
+import Logo from "./Logo";
+import { BACKGROUNDS, readBg, setBg, type BgId } from "./Backdrop";
 
 const SIZES = [0.875, 1, 1.125, 1.25, 1.5];
 const store = {
@@ -22,6 +24,7 @@ export default function Header({ lang }: { lang: Lang }) {
   const [hc, setHc] = useState(true);
   const [still, setStill] = useState(false);
   const [dark, setDark] = useState(false);
+  const [bg, setBgState] = useState<BgId>("guilloche");
   const menuRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
 
@@ -30,6 +33,7 @@ export default function Header({ lang }: { lang: Lang }) {
     setSi(+store.get("dk-ts", "1"));
     setHc(store.get("dk-hc", "1") === "1");
     setStill(store.get("dk-still", "0") === "1");
+    setBgState(readBg());
     const mq = matchMedia("(prefers-color-scheme: dark)");
     const paint = () => {
       const d = document.documentElement.dataset.theme;
@@ -104,9 +108,9 @@ export default function Header({ lang }: { lang: Lang }) {
         </button>
       )}
       <Link className="mark" href="/" aria-label={`${t.brand} ${t.home}`}>
-        <Seal />
-        <b>{t.brand}</b>
-        {isHome && <span lang={lang === "en" ? "bn" : "en"}>{t.brand2}</span>}
+        <Logo />
+        <b className="sr">{t.brand}</b>
+        {isHome && <span lang="bn">দাম কত</span>}
       </Link>
       <div className="langs" role="group" aria-label="Language" style={{ ["--k" as string]: lang === "bn" ? 1 : 0 }}>
         <span className="thumb" aria-hidden="true"></span>
@@ -123,18 +127,6 @@ export default function Header({ lang }: { lang: Lang }) {
       </button>
       <div className={`menu${open ? " open" : ""}`} id="menu" role="region" aria-label={t.menu} ref={menuRef}>
         <div className="grp">
-          <h2>{t.textsize}</h2>
-          <div className="sizer">
-            <button className="ts small" type="button" aria-label={t.smaller} disabled={si === 0} onClick={() => setSize(si - 1)}>A</button>
-            <output className="num">{digits(Math.round(SIZES[si] * 100), lang)}%</output>
-            <button className="ts big" type="button" aria-label={t.larger} disabled={si === SIZES.length - 1} onClick={() => setSize(si + 1)}>A</button>
-          </div>
-        </div>
-        <div className="grp">
-          <label className="check"><input type="checkbox" checked={hc} onChange={(e) => setContrast(e.target.checked)} /><span>{t.contrast}</span></label>
-          <label className="check"><input type="checkbox" checked={still} onChange={(e) => setMotion(e.target.checked)} /><span>{t.still}</span></label>
-        </div>
-        <div className="grp">
           <h2>{t.browse}</h2>
           <div className="catlist">
             <Link className="chip lift" href="/deals">{t.deals}</Link>
@@ -146,21 +138,30 @@ export default function Header({ lang }: { lang: Lang }) {
             ))}
           </div>
         </div>
+        <div className="grp">
+          <h2>{lang === "bn" ? "ব্যাকগ্রাউন্ড" : "Background"}</h2>
+          <div className="bgs">
+            {BACKGROUNDS.map((b) => (
+              <button key={b.id} type="button" className="lift" data-bg={b.id} aria-pressed={bg === b.id}
+                onClick={() => { vt(() => { setBg(b.id); setBgState(b.id); }); try { navigator.vibrate?.(6); } catch {} }}>
+                {b[lang]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grp">
+          <h2>{t.textsize}</h2>
+          <div className="sizer">
+            <button className="ts small" type="button" aria-label={t.smaller} disabled={si === 0} onClick={() => setSize(si - 1)}>A</button>
+            <output className="num">{digits(Math.round(SIZES[si] * 100), lang)}%</output>
+            <button className="ts big" type="button" aria-label={t.larger} disabled={si === SIZES.length - 1} onClick={() => setSize(si + 1)}>A</button>
+          </div>
+        </div>
+        <div className="grp">
+          <label className="check"><input type="checkbox" checked={hc} onChange={(e) => setContrast(e.target.checked)} /><span>{t.contrast}</span></label>
+          <label className="check"><input type="checkbox" checked={still} onChange={(e) => setMotion(e.target.checked)} /><span>{t.still}</span></label>
+        </div>
       </div>
     </header>
-  );
-}
-
-function Seal() {
-  return (
-    <svg className="seal" width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
-      <defs><path id="ring" d="M32 32m-22 0a22 22 0 1 1 44 0a22 22 0 1 1 -44 0" /></defs>
-      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="32" cy="32" r="15" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <text fontSize="8.2" fontWeight="700" letterSpacing="1.6" fill="currentColor" style={{ fontFamily: "var(--font-figure)" }}>
-        <textPath href="#ring">DAM KOTO  DHAKA  EST 2026 </textPath>
-      </text>
-      <text x="32" y="36.5" textAnchor="middle" fontSize="17" fontWeight="700" fill="currentColor" style={{ fontFamily: "var(--font-figure)" }}>৳</text>
-    </svg>
   );
 }
