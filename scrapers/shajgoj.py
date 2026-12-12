@@ -49,8 +49,20 @@ def parse(url, html):
     img = ld.get("image")
     rec["image_url"] = img[0] if isinstance(img, list) and img else img
     rec["description_excerpt"] = excerpt(p.get("short_description") or p.get("description") or ld.get("description"))
-    rec["regular_price"] = to_taka(p.get("price"))
-    rec["sale_price"] = to_taka(p.get("sale_price"))
+    # sale_price stays filled in after a sale ends, so only use it while has_sale is on; the JSON-LD
+    # offer carries the price the page actually shows, and wins when present.
+    regular = to_taka(p.get("price"))
+    sale = to_taka(p.get("sale_price")) if (p.get("has_sale") or p.get("has_flash_sale")) else regular
+    offer = ld.get("offers") or {}
+    if isinstance(offer, list):
+        offer = offer[0] if offer else {}
+    shown = to_taka(offer.get("price"))
+    if shown:
+        sale = shown
+    if regular is None:
+        regular = sale
+    rec["regular_price"] = max(regular, sale) if regular and sale else regular
+    rec["sale_price"] = sale
     st = p.get("stock")
     rec["in_stock"] = (st > 0) if isinstance(st, (int, float)) else None
     rec["rating"] = p.get("average_rating")

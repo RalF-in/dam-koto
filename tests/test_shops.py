@@ -97,3 +97,31 @@ def test_koreanshop_discount_price():
     assert (r["regular_price"], r["sale_price"]) == (1100, 950)
     r = koreanshop.parse("https://koreanshopbd.com/product/y", html)
     assert (r["regular_price"], r["sale_price"]) == (2500, 2300)
+
+
+def test_shwapno_discount_with_old_price_first():
+    import shwapno
+    ld = {"@context": "https://schema.org", "@type": "Product", "name": "Shop Parachute Shampoo 340ml at Shwapno.com", "sku": "9",
+          "brand": "Parachute", "offers": {"price": 265, "availability": "https://schema.org/InStock"}}
+    bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"name": "Beauty & Health"}, {"name": "Hair"}]}
+    body = (json.dumps(ld, separators=(",", ":")) + "," + json.dumps(bc, separators=(",", ":"))
+            + ',"price":{"oldPrice":"৳265","oldPriceValue":265,"price":"৳240","priceValue":240,"discountAmountValue":25,"unitPriceValue":0}')
+    r = shwapno.parse("https://www.shwapno.com/x", 'self.__next_f.push([1,"' + body.replace('"', '\\"') + '"])')
+    assert (r["regular_price"], r["sale_price"]) == (265, 240)
+
+
+def _sj(has_sale, ld_price):
+    import shajgoj
+    p = {"name": "David Beckham Respect EDT", "slug": "x", "price": 4800, "sale_price": 2959, "has_sale": has_sale, "has_flash_sale": False}
+    nd = {"props": {"pageProps": {"product": p}}}
+    ld = {"@type": "Product", "name": "x", "offers": {"price": ld_price}} if ld_price else {"@type": "Product", "name": "x"}
+    html = ('<script id="__NEXT_DATA__" type="application/json">' + json.dumps(nd) + '</script>'
+            '<script type="application/ld+json">' + json.dumps(ld) + '</script>')
+    return shajgoj.parse("https://shop.shajgoj.com/product/x", html)
+
+
+def test_shajgoj_ignores_expired_sale():
+    assert (lambda r: (r["regular_price"], r["sale_price"]))(_sj(False, None)) == (4800, 4800)
+    assert (lambda r: (r["regular_price"], r["sale_price"]))(_sj(False, "4800.00")) == (4800, 4800)
+    assert (lambda r: (r["regular_price"], r["sale_price"]))(_sj(True, "2959.00")) == (4800, 2959)
+    assert (lambda r: (r["regular_price"], r["sale_price"]))(_sj(True, None)) == (4800, 2959)
