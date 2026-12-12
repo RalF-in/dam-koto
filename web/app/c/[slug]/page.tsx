@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { getLang } from "@/lib/lang";
 import { dict, digits } from "@/lib/i18n";
 import { TYPES, groupOf, typesIn } from "@/lib/categories";
-import { getTypeCounts, searchItems, type Sort } from "@/lib/data";
+import { filtersFrom, getFacets, getTypeCounts, searchItems } from "@/lib/data";
 import ResultList from "@/components/ResultList";
 import Pager from "@/components/Pager";
-import SortBar from "@/components/SortBar";
 import CatChips from "@/components/CatChips";
+import FilterPanel, { listHref, type ListState } from "@/components/FilterPanel";
 
 export const dynamic = "force-dynamic";
-type SP = { type?: string; page?: string; sort?: Sort; multi?: string };
+type SP = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -26,23 +26,15 @@ export default async function Category({ params, searchParams }: { params: Promi
   if (!g && slug !== "all") notFound();
   const lang = await getLang();
   const t = dict(lang);
-  const type = sp.type && TYPES[sp.type]?.group === slug ? sp.type : undefined;
+  const rawType = typeof sp.type === "string" ? sp.type : undefined;
+  const type = rawType && TYPES[rawType]?.group === slug ? rawType : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
-  const sort: Sort = (["price", "unit", "saving"] as const).includes(sp.sort as "price") ? (sp.sort as Sort) : "price";
-  const multi = sp.multi === "1";
+  const f = filtersFrom(sp);
+  const st: ListState = { ...f, sort: f.sort ?? "price", multi: sp.multi === "1", type };
+  const args = { ...st, group: g ? slug : undefined };
   const limit = 24;
-  const [res, counts] = await Promise.all([
-    searchItems({ group: g ? slug : undefined, type, sort, multi, page, limit }),
-    getTypeCounts(),
-  ]);
-  const href = (o: { page?: number; sort?: Sort; multi?: boolean; type?: string | null }) => {
-    const u = new URLSearchParams();
-    const ty = o.type === null ? undefined : o.type ?? type; if (ty) u.set("type", ty);
-    const s = o.sort ?? sort; if (s !== "price") u.set("sort", s);
-    if (o.multi ?? multi) u.set("multi", "1");
-    if (o.page && o.page > 1) u.set("page", String(o.page));
-    return `/c/${slug}${u.size ? "?" + u : ""}`;
-  };
+  const [res, counts, facets] = await Promise.all([searchItems({ ...args, page, limit }), getTypeCounts(), getFacets(args)]);
+  const path = `/c/${slug}`;
   const title = g ? (type ? TYPES[type][lang] : g[lang]) : t.all;
   const subtypes = g ? typesIn(slug).filter((k) => counts[k]) : [];
   return (
@@ -57,17 +49,17 @@ export default async function Category({ params, searchParams }: { params: Promi
         <CatChips lang={lang} current={slug} />
         {subtypes.length > 1 && (
           <nav className="subcats" aria-label={title}>
-            <Link className="chip small lift" href={href({ type: null, page: 1 })} aria-pressed={!type}>{t.allIn(g![lang])}</Link>
+            <Link className="chip small lift" href={listHref(path, { ...st, type: undefined })} aria-pressed={!type}>{t.allIn(g![lang])}</Link>
             {subtypes.map((k) => (
-              <Link key={k} className="chip small lift" href={href({ type: k, page: 1 })} aria-pressed={type === k}>
+              <Link key={k} className="chip small lift" href={listHref(path, { ...st, type: k })} aria-pressed={type === k}>
                 {TYPES[k][lang]} <span className="note" style={{ marginLeft: 6 }}>{digits(counts[k], lang)}</span>
               </Link>
             ))}
           </nav>
         )}
-        <SortBar lang={lang} sort={sort} multi={multi} href={(o) => href({ ...o, page: 1 })} />
+        <FilterPanel lang={lang} path={path} st={st} facets={facets} defaultSort="price" />
         <ResultList items={res.items} lang={lang} empty={<p>{t.none2}</p>} />
-        <Pager lang={lang} page={page} pages={Math.ceil(res.total / limit)} href={(p) => href({ page: p })} />
+        <Pager lang={lang} page={page} pages={Math.ceil(res.total / limit)} href={(p) => listHref(path, st, { page: p })} />
       </section>
       <p className="foot">{t.foot}</p>
     </main>

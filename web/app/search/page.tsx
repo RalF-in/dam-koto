@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getLang } from "@/lib/lang";
 import { dict, digits } from "@/lib/i18n";
-import { searchItems, type Sort } from "@/lib/data";
+import { filtersFrom, getFacets, searchItems } from "@/lib/data";
 import SearchBox from "@/components/SearchBox";
 import ResultList from "@/components/ResultList";
 import Pager from "@/components/Pager";
-import SortBar from "@/components/SortBar";
+import FilterPanel, { listHref, type ListState } from "@/components/FilterPanel";
 
 export const dynamic = "force-dynamic";
-type SP = { q?: string; page?: string; sort?: Sort; multi?: string };
+type SP = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
-  const { q = "" } = await searchParams;
+  const q = String((await searchParams).q ?? "");
   return { title: q ? `“${q}”` : "Search", robots: { index: false } };
 }
 
@@ -20,21 +20,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const lang = await getLang();
   const t = dict(lang);
-  const q = (sp.q ?? "").trim();
+  const q = String(sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page) || 1);
-  const sort: Sort = (["relevance", "price", "unit", "saving"] as const).includes(sp.sort as Sort) ? (sp.sort as Sort) : "relevance";
-  const multi = sp.multi === "1";
+  const f = filtersFrom(sp);
+  const st: ListState = { ...f, sort: f.sort ?? "relevance", multi: sp.multi === "1", q };
   const limit = 24;
-  const res = await searchItems({ q, sort, multi, page, limit });
-  const href = (o: { page?: number; sort?: Sort; multi?: boolean }) => {
-    const u = new URLSearchParams();
-    if (q) u.set("q", q);
-    const s = o.sort ?? sort;
-    if (s !== "relevance") u.set("sort", s);
-    if (o.multi ?? multi) u.set("multi", "1");
-    if (o.page && o.page > 1) u.set("page", String(o.page));
-    return `/search?${u}`;
-  };
+  const [res, facets] = await Promise.all([searchItems({ ...st, page, limit }), getFacets(st)]);
   return (
     <main>
       <section className="intro">
@@ -47,10 +38,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <p className="note">{t.nResults(digits(res.total.toLocaleString("en-IN"), lang))}</p>
           </div>
         </div>
-        <div style={{ height: "var(--space-md)" }} />
-        <SortBar lang={lang} sort={sort} multi={multi} href={(o) => href({ ...o, page: 1 })} withRelevance />
+        <FilterPanel lang={lang} path="/search" st={st} facets={facets} withRelevance defaultSort="relevance" />
         <ResultList items={res.items} lang={lang} empty={<><p>{t.none1(q)}</p><p>{t.none2}</p></>} />
-        <Pager lang={lang} page={page} pages={Math.ceil(res.total / limit)} href={(p) => href({ page: p })} />
+        <Pager lang={lang} page={page} pages={Math.ceil(res.total / limit)} href={(p) => listHref("/search", st, { page: p }, "relevance")} />
       </section>
       <p className="foot">{t.foot}</p>
     </main>
