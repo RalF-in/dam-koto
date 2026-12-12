@@ -55,7 +55,29 @@ a{color:inherit}
 @keyframes drift{0%{transform:translate(0,0) scale(1)}35%{transform:translate(12vmax,8vmax) scale(1.12)}70%{transform:translate(-6vmax,16vmax) scale(.94)}100%{transform:translate(8vmax,-6vmax) scale(1.06)}}
 .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 :root[data-mode=dark] .grain{mix-blend-mode:screen;opacity:.05}
-body.still .liquid i{animation-play-state:paused}
+body.still .liquid i,body.still .bgx *{animation-play-state:paused!important}
+.bgx{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;background:var(--paper);transition:background .6s}
+.bgx svg{position:absolute;inset:0;width:100%;height:100%}
+:root:not([data-bg=drift]) .liquid{display:none}
+:root[data-bg=drift] .bgx{display:none}
+.bgx .ros{transform-box:fill-box;transform-origin:center;animation:spin 240s linear infinite}
+.bgx .ros.r2{animation-direction:reverse;animation-duration:300s}
+.bgx .ros path{fill:none;stroke:var(--gold);stroke-width:.8;opacity:.45}
+.bgx .band path{fill:none;stroke:var(--gold);stroke-width:.6;opacity:.32}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bgx .rib{animation:sway 26s var(--ease) infinite alternate;transform-origin:center}
+.bgx .rib:nth-child(2n){animation-duration:34s;animation-delay:-9s}
+.bgx .rib:nth-child(3n){animation-duration:41s;animation-delay:-17s}
+@keyframes sway{from{transform:translateY(-3%) skewY(-2deg)}to{transform:translateY(4%) skewY(2deg)}}
+.bgx .fold{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0,rgba(120,90,40,.05) 49.6%,rgba(255,255,255,.35) 50%,transparent 50.6%),repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--gold) 9%,transparent) 31px 32px)}
+:root[data-mode=dark] .bgx .fold{background:linear-gradient(90deg,transparent 0,rgba(0,0,0,.25) 49.6%,rgba(255,240,210,.05) 50%,transparent 50.6%),repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--gold) 8%,transparent) 31px 32px)}
+.bgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bgs button{height:64px;border-radius:14px;border:1px solid var(--line);font-size:.82rem;font-weight:600;display:flex;align-items:flex-end;padding:8px 10px;color:var(--ink);text-shadow:0 0 6px var(--paper)}
+.bgs button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px}
+.bgs [data-bg=drift]{background:radial-gradient(circle at 20% 20%,var(--b1),transparent 60%),radial-gradient(circle at 80% 40%,var(--b2),transparent 60%),radial-gradient(circle at 40% 100%,var(--b3),var(--paper) 70%)}
+.bgs [data-bg=paper]{background:repeating-linear-gradient(0deg,var(--paper) 0 9px,color-mix(in srgb,var(--gold) 18%,var(--paper)) 9px 10px)}
+.bgs [data-bg=guilloche]{background:repeating-radial-gradient(circle at 70% 30%,var(--paper) 0 3px,color-mix(in srgb,var(--gold) 35%,var(--paper)) 3px 4px)}
+.bgs [data-bg=silk]{background:linear-gradient(160deg,var(--paper) 20%,var(--goldhi) 45%,var(--b2) 60%,var(--paper) 80%)}
 
 /* glass with a foil hairline */
 .glass{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border-radius:22px;box-shadow:var(--lift)}
@@ -219,20 +241,29 @@ main{max-width:1180px;margin:0 auto;padding:92px 16px 120px}
 .seg .th{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n));border-radius:999px;background:var(--ink);transform:translateX(calc(100% * var(--k)));transition:transform .45s var(--ease)}
 .seg button{position:relative;border:0;background:none;height:38px;padding:0 14px;border-radius:999px;font-size:.84rem;font-weight:500;transition:color .3s;white-space:nowrap}
 .seg button[aria-pressed=true]{color:var(--paper)}
-.rows{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:12px 12px;border-radius:14px;position:relative}
-.row .sn{font-weight:600;display:flex;align-items:center;gap:8px}
-.row .ln{flex:1;border-bottom:1px dotted var(--line);transform:translateY(-4px);min-width:20px}
-.row .sn,.row .ln{grid-column:1}
-.row .tot{grid-column:2;grid-row:1;font-size:1.3rem}
-.row .mx{grid-column:1/-1;font:300 .8rem var(--mono);color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.row .go{font:600 .8rem var(--sans);color:var(--ink);text-decoration:none;border-bottom:1px solid var(--gold);position:relative;z-index:1}
-.row.best{background:color-mix(in srgb,var(--gold) 13%,transparent)}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"sn go" "m go" "tot go" "dif go";column-gap:12px;align-items:center;padding:16px 14px 16px 50px;position:relative;isolation:isolate;filter:drop-shadow(0 8px 14px rgba(60,40,10,.16))}
+.row::after{content:"";position:absolute;inset:0;z-index:-1;clip-path:polygon(30px 0,100% 0,100% 100%,30px 100%,0 50%);--tg1:color-mix(in srgb,var(--paper2) 92%,var(--gold));--tg2:color-mix(in srgb,var(--paper) 88%,var(--gold));
+  background:linear-gradient(90deg,transparent 30px,var(--gold) 60px,var(--goldhi) 70%,var(--gold)) top/100% 1px no-repeat,linear-gradient(180deg,var(--tg1),var(--tg2))}
+:root[data-mode=dark] .row::after{--tg1:#2A241D;--tg2:#211C16}
+.row.best::after{--tg1:color-mix(in srgb,var(--paper2) 78%,var(--goldhi));--tg2:color-mix(in srgb,var(--paper) 74%,var(--gold))}
+:root[data-mode=dark] .row.best::after{--tg1:#3A3020;--tg2:#2A231A}
+.row .hole{position:absolute;left:18px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:1.5px solid var(--mute);background:var(--paper)}
+.row .hole::after{content:"";position:absolute;left:5px;bottom:9px;width:1.5px;height:44px;background:var(--mute);transform-origin:bottom;transform:rotate(-48deg);opacity:.8}
+.row .sn{grid-area:sn;font:600 1.4rem/1.1 var(--serif);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row .m{grid-area:m;font:300 .78rem/1.5 var(--mono);color:var(--mute);margin-top:4px}
+.row .tot{grid-area:tot;justify-self:end;font-size:1.75rem;margin-top:8px}
+.row .dif{grid-area:dif;justify-self:end;font-size:.8rem;color:var(--mute)}
+.row.best .dif{color:var(--teal);font-weight:600}
+.row .go{grid-area:go;width:54px;height:54px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;color:var(--ink);transition:background .3s,color .3s,transform .35s var(--ease)}
+.row .go:hover{background:var(--ink);color:var(--paper);transform:rotate(-8deg) scale(1.05)}
+.row.best .go{background:var(--ink);color:var(--paper)}
+
 .row.best .seal2{display:inline-flex}
 .seal2{display:none;align-items:center;height:22px;padding:0 9px;border-radius:999px;font:600 .68rem/1 var(--sans);color:var(--paper2);background:linear-gradient(120deg,var(--goldlo),var(--gold),var(--goldlo));letter-spacing:.02em}
 :root[data-mode=dark] .seal2{color:#2a2016}
 .row.win{animation:win 1.2s var(--ease)}
-@keyframes win{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gold) 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes win{0%{filter:drop-shadow(0 0 0 var(--gold)) brightness(1)}30%{filter:drop-shadow(0 0 16px color-mix(in srgb,var(--gold) 70%,transparent)) brightness(1.06)}100%{filter:drop-shadow(0 8px 14px rgba(60,40,10,.16))}}
 .bill .sum{display:flex;justify-content:space-between;align-items:baseline;font:300 .82rem var(--mono);color:var(--mute);margin-top:4px}
 .bill .sum b{font:500 1.05rem var(--mono);color:var(--ink)}
 .note{font-size:.84rem;color:var(--mute);margin:12px 2px 0}
@@ -341,6 +372,7 @@ main{max-width:1180px;margin:0 auto;padding:92px 16px 120px}
 </head>
 <body class="load">
 <div class="liquid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="bgx" id="bgx" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
 <header class="bar glass" id="bar">
@@ -350,6 +382,8 @@ main{max-width:1180px;margin:0 auto;padding:92px 16px 120px}
   <button class="ib" type="button" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
 </header>
 <div class="menu glass" id="menu" role="dialog" aria-label="Settings">
+  <h2 data-t="bgh">Background</h2>
+  <div class="bgs" id="bgs"><button type="button" data-bg="drift" data-t="bgDrift">Colour drift</button><button type="button" data-bg="paper" data-t="bgPaper">Receipt paper</button><button type="button" data-bg="guilloche" data-t="bgGuil">Banknote lines</button><button type="button" data-bg="silk" data-t="bgSilk">Gold silk</button></div>
   <h2 data-t="display">Display</h2>
   <div class="mrow"><span data-t="textsize">Text size</span><div class="step"><button type="button" id="tsDown" aria-label="Smaller text">−</button><output id="tsOut">100%</output><button type="button" id="tsUp" aria-label="Larger text">+</button></div></div>
   <label class="mrow"><span data-t="contrast">High contrast</span><input class="sw" type="checkbox" id="contrast"></label>
@@ -467,14 +501,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const T={
 en:{brand:"Dam Koto",brand2:"দাম কত",h1:"Who has it cheapest today?",sub:"Prices from Dhaka’s branded beauty shops, with delivery counted in.",searchlabel:"Search products",ph:"Search in English or বাংলা",try:"Typos are fine. Try",
  drops:"Dropped today",across:"Lower than yesterday at one of three shops",bestnote:"Best total inside Dhaka, cash on delivery",filter:"Filter",swipehint:"Swipe a card left to compare it",
- foot:"Prototype with sample prices and delivery fees. Product pictures are drawn stand-ins until shop photos arrive.",display:"Display",textsize:"Text size",contrast:"High contrast",still:"Pause background motion",browse:"Browse",
+ foot:"Prototype with sample prices and delivery fees. Product pictures are drawn stand-ins until shop photos arrive.",display:"Display",bgh:"Background",bgDrift:"Colour drift",bgPaper:"Receipt paper",bgGuil:"Banknote lines",bgSilk:"Gold silk",textsize:"Text size",contrast:"High contrast",still:"Pause background motion",browse:"Browse",
  cats:{All:"All",Skincare:"Skincare",Sunscreen:"Sunscreen",Makeup:"Makeup",Hair:"Hair"},all:"All products",results:q=>`Results for “${q}”`,
  shops:n=>n===1?"1 shop":`${n} shops`,at:s=>`at ${s}`,less:(x,s)=>`${x} less than yesterday at ${s}`,
  none1:"Nothing matches yet",none2:"Try a brand name, or clear the search and filters.",clearAll:"Clear search and filters",
  seeAll:n=>`See all ${n} results`,compare:"Compare",clear:"Clear",toCompare:n=>`${n} picked`,add:"Compare",added:"Added",
  back:"Back",enlarge:"Tap to enlarge",low30:"Lowest in 30 days",lowWas:x=>`30-day low ${x}`,onlyAt:s=>`Only at ${s}`,soldBy:n=>`Sold by ${n} shops`,
  bill:"Your bill, shop by shop",billsub:"Ranked by total cost",deliver:"Deliver to",inD:"Inside Dhaka",outD:"Outside Dhaka",pay:"Pay",codB:"Cash on delivery",onB:"Online",howmany:"Quantity",fewer:"One fewer",more:"One more",
- best:"Best price",go:s=>`Go to ${s}`,plusDel:x=>`+ ${x} delivery`,freeDel:"free delivery",codFee:x=>`+ ${x} COD fee`,saves:x=>`You save ${x} against the dearest shop`,only:"Only one shop sells this",
+ best:"Best price",go:s=>`Go to ${s}`,plusDel:x=>`+ ${x} delivery`,freeDel:"free delivery",codFee:x=>`+ ${x} COD fee`,saves:x=>`You save ${x} against the dearest shop`,savesShort:x=>`saves ${x}`,only:"Only one shop sells this",
  freeHint:(x,s)=>`Add ${x} more for free delivery at ${s}`,
  fake:(s,m,d)=>`<b>About the ${s} discount.</b> The crossed-out ${m} was ${d>=30?"not the selling price on any of the last 30 days":`the real selling price on only ${30-d} of the last 30 days`}, so the saving there is smaller than it looks.`,
  thanks:"Prices checked this morning (sample data)",
@@ -486,14 +520,14 @@ en:{brand:"Dam Koto",brand2:"দাম কত",h1:"Who has it cheapest today?",s
  toDark:"Switch to dark theme",toLight:"Switch to light theme",langBtn:"বাংলা",langLabel:"বাংলায় দেখুন",close:"Close",zoom:"Double-tap or pinch to zoom, drag to look around",prev:"Previous",next:"Next",menu:"Menu",deck:"Price drops, swipe sideways",smaller:"Smaller text",larger:"Larger text"},
 bn:{brand:"দাম কত",brand2:"Dam Koto",h1:"আজ সবচেয়ে কম দামে কে দিচ্ছে?",sub:"ঢাকার ব্র্যান্ডেড বিউটি শপের দাম, ডেলিভারি খরচসহ।",searchlabel:"পণ্য খুঁজুন",ph:"বাংলা বা English-এ খুঁজুন",try:"বানান ভুল হলেও চলবে। লিখে দেখুন",
  drops:"আজ দাম কমেছে",across:"তিনটি দোকানের কোনো একটিতে গতকালের চেয়ে কম",bestnote:"ঢাকার ভেতরে, ক্যাশ অন ডেলিভারিতে সবচেয়ে কম মোট দাম",filter:"ফিল্টার",swipehint:"তুলনা করতে কার্ড বাঁয়ে সরান",
- foot:"নমুনা দাম ও ডেলিভারি খরচ দিয়ে তৈরি প্রোটোটাইপ। দোকানের ছবি না আসা পর্যন্ত পণ্যের ছবিগুলো আঁকা নমুনা।",display:"দেখার ধরন",textsize:"লেখার আকার",contrast:"হাই কনট্রাস্ট",still:"পেছনের নড়াচড়া থামান",browse:"ক্যাটাগরি",
+ foot:"নমুনা দাম ও ডেলিভারি খরচ দিয়ে তৈরি প্রোটোটাইপ। দোকানের ছবি না আসা পর্যন্ত পণ্যের ছবিগুলো আঁকা নমুনা।",display:"দেখার ধরন",bgh:"ব্যাকগ্রাউন্ড",bgDrift:"রঙের ঢেউ",bgPaper:"রসিদের কাগজ",bgGuil:"নোটের নকশা",bgSilk:"সোনালি সিল্ক",textsize:"লেখার আকার",contrast:"হাই কনট্রাস্ট",still:"পেছনের নড়াচড়া থামান",browse:"ক্যাটাগরি",
  cats:{All:"সব",Skincare:"ত্বকের যত্ন",Sunscreen:"সানস্ক্রিন",Makeup:"মেকআপ",Hair:"চুল"},all:"সব পণ্য",results:q=>`“${q}”-এর ফলাফল`,
  shops:n=>`${dg(n)}টি দোকান`,at:s=>`${s}-এ`,less:(x,s)=>`গতকালের চেয়ে ${x} কম, ${s}-এ`,
  none1:"এখনো কিছু মেলেনি",none2:"ব্র্যান্ডের নাম লিখে দেখুন, অথবা খোঁজা ও ফিল্টার মুছে দিন।",clearAll:"খোঁজা ও ফিল্টার মুছুন",
  seeAll:n=>`সব ${n}টি ফলাফল দেখুন`,compare:"তুলনা",clear:"মুছুন",toCompare:n=>`${dg(n)}টি বাছাই`,add:"তুলনা",added:"যোগ হয়েছে",
  back:"পেছনে",enlarge:"বড় করে দেখতে চাপুন",low30:"৩০ দিনে সবচেয়ে কম",lowWas:x=>`৩০ দিনের সর্বনিম্ন ${x}`,onlyAt:s=>`শুধু ${s}-এ`,soldBy:n=>`${dg(n)}টি দোকানে পাওয়া যায়`,
  bill:"দোকান ধরে আপনার বিল",billsub:"মোট খরচ অনুযায়ী সাজানো",deliver:"ডেলিভারি",inD:"ঢাকার ভেতরে",outD:"ঢাকার বাইরে",pay:"পেমেন্ট",codB:"ক্যাশ অন ডেলিভারি",onB:"অনলাইন",howmany:"পরিমাণ",fewer:"একটি কম",more:"একটি বেশি",
- best:"সেরা দাম",go:s=>`${s}-এ যান`,plusDel:x=>`+ ${x} ডেলিভারি`,freeDel:"ফ্রি ডেলিভারি",codFee:x=>`+ ${x} COD চার্জ`,saves:x=>`সবচেয়ে দামি দোকানের চেয়ে ${x} সাশ্রয়`,only:"শুধু একটি দোকানে পাওয়া যায়",
+ best:"সেরা দাম",go:s=>`${s}-এ যান`,plusDel:x=>`+ ${x} ডেলিভারি`,freeDel:"ফ্রি ডেলিভারি",codFee:x=>`+ ${x} COD চার্জ`,saves:x=>`সবচেয়ে দামি দোকানের চেয়ে ${x} সাশ্রয়`,savesShort:x=>`${x} সাশ্রয়`,only:"শুধু একটি দোকানে পাওয়া যায়",
  freeHint:(x,s)=>`আর ${x} কিনলে ${s}-এ ফ্রি ডেলিভারি`,
  fake:(s,m,d)=>`<b>${s}-এর ছাড় নিয়ে একটি কথা।</b> কেটে দেওয়া ${m} দামটি ${d>=30?"গত ৩০ দিনের একদিনও আসল বিক্রয়মূল্য ছিল না":`গত ৩০ দিনের মধ্যে মাত্র ${dg(30-d)} দিন আসল বিক্রয়মূল্য ছিল`}, তাই সাশ্রয় যতটা মনে হয় তার চেয়ে কম।`,
  thanks:"দাম আজ সকালে দেখা (নমুনা ডেটা)",
@@ -746,7 +780,7 @@ function showProduct(id,named){
       <div class="opt"><span>${t("howmany")}</span><div class="step"><button type="button" data-q="-1" aria-label="${t("fewer")}">−</button><output id="qty">${dg(1)}</output><button type="button" data-q="1" aria-label="${t("more")}">+</button></div></div>
      </div>
      <hr class="rule">
-     <ol class="rows" id="rows">${ks.map(k=>`<li class="row" data-shop="${k}"><span class="sn">${SHOPS[k].name}<span class="seal2">${t("best")}</span></span><span class="num tot" data-v="0"></span><span class="mx"><span class="m"></span><a class="go" href="${SHOPS[k].url}" target="_blank" rel="noopener">${t("go")(SHOPS[k].name)}</a></span></li>`).join("")}</ol>
+     <ol class="rows" id="rows">${ks.map(k=>`<li class="row" data-shop="${k}"><span class="hole" aria-hidden="true"></span><span class="sn">${SHOPS[k].name}<span class="seal2">${t("best")}</span></span><span class="m"></span><span class="num tot" data-v="0"></span><small class="dif"></small><a class="go" href="${SHOPS[k].url}" target="_blank" rel="noopener" aria-label="${t("go")(SHOPS[k].name)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li>`).join("")}</ol>
      <hr class="rule" style="margin-top:14px">
      <div class="sum"><span id="saves"></span></div>
      <p class="note" id="freehint" style="margin-top:6px"></p>
@@ -770,7 +804,8 @@ function updateBill(first){
   const before=new Map([...ol.children].map(li=>[li.dataset.shop,li.getBoundingClientRect().top]));
   r.forEach((x,i)=>{const li=ol.querySelector(`[data-shop="${x.k}"]`);ol.appendChild(li);li.classList.toggle("best",i===0&&r.length>1||r.length===1);
     li.querySelector(".m").textContent=`${tk(x.each)}${opt.qty>1?" × "+dg(opt.qty):""} ${x.fee?t("plusDel")(tk(x.fee)):"+ "+t("freeDel")}${x.cod?" "+t("codFee")(tk(x.cod)):""}`;
-    countTo(li.querySelector(".tot"),x.total,first?{from:0}:{})});
+    countTo(li.querySelector(".tot"),x.total,first?{from:0}:{});
+    li.querySelector(".dif").textContent=r.length===1?t("only"):i===0?t("savesShort")(tk(r.at(-1).total-x.total)):"+"+tk(x.total-r[0].total)});
   if(!first&&!reduce)[...ol.children].forEach(li=>{const d=before.get(li.dataset.shop)-li.getBoundingClientRect().top;if(d)li.animate([{transform:`translateY(${d}px)`},{transform:"none"}],{duration:700,easing:"cubic-bezier(.2,.8,.2,1)"})});
   const w=r[0];
   if(lastWin&&lastWin!==w.k){const li=ol.querySelector(`[data-shop="${w.k}"]`);li.classList.remove("win");void li.offsetWidth;li.classList.add("win");setTimeout(()=>buzz(14),reduce?0:500)}
@@ -873,6 +908,18 @@ $("#theme").onclick=e=>{const next=root.dataset.mode==="dark"?"light":"dark";use
   v.ready.then(()=>root.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:700,easing:"cubic-bezier(.2,.8,.2,1)",pseudoElement:"::view-transition-new(root)"}));
   v.finished.finally(()=>root.classList.remove("theme-vt"))};
 
+/* backgrounds to try */
+function rosette(R0,rings,n,amp){let o="";for(let j=0;j<rings;j++){let d="";for(let i=0;i<=360;i++){const a=i/180*Math.PI,r=R0+j*7+amp*Math.sin(n*a+j*.22)+amp*.4*Math.sin((n*3)*a-j*.1);d+=(i?"L":"M")+(r*Math.cos(a)).toFixed(1)+","+(r*Math.sin(a)).toFixed(1)}o+=`<path d="${d}Z"/>`}return o}
+function band(y,k){let o="";for(let j=0;j<k;j++){let d="";for(let x=0;x<=1000;x+=8){d+=(x?"L":"M")+x+","+(y+j*5+14*Math.sin(x/38+j*.5)*Math.sin(x/160)).toFixed(1)}o+=`<path d="${d}"/>`}return o}
+const BG={
+ paper:()=>`<div class="fold"></div>`,
+ guilloche:()=>`<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><g transform="translate(860 170)"><g class="ros">${rosette(120,22,12,26)}</g></g><g transform="translate(120 860)"><g class="ros r2">${rosette(90,18,9,22)}</g></g><g class="band">${band(470,8)}</g></svg>`,
+ silk:()=>{const C=["var(--goldhi)","var(--b2)","var(--b1)","var(--goldhi)","var(--b4)"];return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><defs>${C.map((c,i)=>`<linearGradient id="sk${i}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="0"/><stop offset=".45" stop-color="${c}" stop-opacity=".85"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join("")}</defs>${C.map((c,i)=>{const y=120+i*190,h=90+i*14;return `<path class="rib" fill="url(#sk${i})" d="M-100 ${y}C250 ${y-160} 600 ${y+200} 1100 ${y-40}L1100 ${y-40+h}C620 ${y+200+h} 260 ${y-140+h} -100 ${y+h}Z"/>`}).join("")}</svg>`},
+ drift:()=>""
+};
+function setBg(b){if(!BG[b])b="drift";root.dataset.bg=b;$("#bgx").innerHTML=BG[b]();$$("#bgs button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.bg===b));store.set("dm-bg",b)}
+$("#bgs").onclick=e=>{const b=e.target.closest("[data-bg]");if(!b)return;buzz(6);vt(()=>setBg(b.dataset.bg))};
+
 /* language */
 function applyLang(){
   root.lang=lang==="bn"?"bn":"en";store.set("dm-lang",lang);
@@ -891,7 +938,7 @@ function route(){const id=location.hash.slice(1);if(P.some(p=>p.id===id)){if(cur
 addEventListener("popstate",()=>{vt(route)});
 addEventListener("hashchange",route);
 
-setSize(tsi);setContrast(store.get("dm-hc","1")==="1");setStill(store.get("dm-still","0")==="1");
+setBg(store.get("dm-bg","drift"));setSize(tsi);setContrast(store.get("dm-hc","1")==="1");setStill(store.get("dm-still","0")==="1");
 applyLang();route();
 setTimeout(()=>document.body.classList.remove("load"),1600);
 }
