@@ -1,0 +1,10 @@
+shot home
+shot home-bn
+shot search-typo
+shot search-bn
+shot category
+shot deals
+shot product-multi
+shot product-multi-bn
+shot product-deal
+no console errors
