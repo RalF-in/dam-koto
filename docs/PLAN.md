@@ -139,6 +139,7 @@ Al wants every branded, fixed-price cosmetics shop eventually. Shops are added i
 | 4 | Arogga (pharmacy, has a beauty section) | beauty share unknown | Next.js app, about 8,500 sitemap entries, no JSON-LD on category pages. robots.txt allows crawling. | Medium: page data parsing | Beta wave |
 | 5 | Daraz Mall (official stores) | very large | Sitemap of 10,000-URL files; product pages are a JavaScript app with no JSON-LD found | Hard: needs the Mall-store filter and a page-data parser; their terms need a read | Post-launch |
 | 6 | Chaldal | grocery with some beauty | Reachable; robots.txt has content-signal terms that need reading before any crawl | Unknown | Post-launch, after the terms review |
+| 2b | Rupchorcha (rupchorcha.com) | about 1,880 | Shopify `/products.json`, robots.txt allows crawling. K-beauty plus Unilever-style mainstream brands. | Easy: 8 requests | Crawler added 2026-12-12 |
 | 7 | CosmeticsBD (cosmeticsbd.com) | 63 products | WooCommerce Store API works (prices in minor units) | Easy but too small to matter | Skip for now |
 | - | Rokomari | beauty brand pages | Cloudflare challenge returns 403 to bots | Blocked; we do not evade it | Skip |
 | - | Glowza BD, Rosa, Skin Cafe's own site, Othoba, Priyoshop | | Glowza returned 503; Rosa (rosa.com.bd) turned out to be bathroom ware; Skin Cafe has no site of its own (sold through Rokomari, Arogga, Othoba); Othoba and Priyoshop publish no usable sitemap | Not candidates | Skip |

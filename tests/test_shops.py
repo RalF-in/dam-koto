@@ -36,3 +36,14 @@ def test_koreanshop_parse():
     assert (r["title"], r["sku"], r["brand"], r["sale_price"], r["in_stock"]) == (
         "The Face Shop Rice Water Bright Cleanser 150ML", "KSB-P0018", "The Faceshop", 1100, True)
     assert r["category_path"] == ["Cleanser"] and r["rating"] == 5 and r["attributes"]["shipping_fee"] == 80
+
+
+def test_shopify_feed_generic():
+    from shopify_feed import ShopifyFeed
+    f = ShopifyFeed("rupchorcha", "https://rupchorcha.com")
+    p = {"id": 5, "handle": "cosrx-snail", "title": "COSRX Snail Mucin Essence 100ml", "vendor": "COSRX", "tags": [],
+         "product_type": "Essence", "body_html": "<p>x</p>", "images": [], "variants": [
+             {"title": "100ml", "price": "1500.00", "compare_at_price": "1800.00", "available": True}]}
+    r = f.parse("https://rupchorcha.com/products/cosrx-snail", json.dumps(p))
+    assert r["shop"] == "rupchorcha" and r["brand"] == "COSRX"
+    assert (r["regular_price"], r["sale_price"], r["in_stock"]) == (1800, 1500, True)
