@@ -185,3 +185,14 @@ def test_woo_variable_product_sale_from_price_html():
     assert (r["regular_price"], r["sale_price"]) == (2050, 1025)
     p["price_html"] = '<span class="amount">৳ 2,050.00</span>'
     assert kaykraft.parse("u", json.dumps(p))["sale_price"] == 2050
+
+
+def test_woo_brand_guess_and_new_category_shops():
+    import woo_store, diamu, otobi
+    assert woo_store.brand_guess({"name": "JBL PartyBox On-The-Go 2", "brands": []}) == "JBL"
+    assert woo_store.brand_guess({"name": "x", "brands": [{"name": "Xiaomi"}]}) == "Xiaomi"
+    p = {"id": 1, "name": "JBL PartyBox", "permalink": "https://diamu.com.bd/p/jbl", "sku": "", "type": "simple", "on_sale": True,
+         "is_in_stock": True, "prices": {"price": "44500", "regular_price": "49999", "currency_minor_unit": 0}, "categories": [{"name": "Gadgets"}], "images": []}
+    r = diamu.parse(p["permalink"], json.dumps(p))
+    assert (r["category"], r["brand"], r["regular_price"], r["sale_price"]) == ("electronics", "JBL", 49999, 44500)
+    assert otobi.parse(p["permalink"], json.dumps(p))["category"] == "home"
