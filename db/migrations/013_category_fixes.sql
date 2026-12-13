@@ -106,7 +106,7 @@ language sql immutable as $$
     when p ~ 'appliance' or t ~ '(electric (kettle|fan)|rice cooker)' then 'appliance'
     when p ~ '(electrical|lighting)' or t ~ '(\ybulb\y|tube ?light|\yled\y.*(bulb|light)|string light|fairy light|strip light|\ylamp\y)' then 'lighting'
     when p ~ '(kitchen essentials|cookware|kitchen accessories|dining)' or t ~ '(\ykarai\y|\ytawa\y|lunch box|casserole|water bottle)' then 'kitchen'
-    when t ~ '(earbuds|\ybuds\y|charger|cable|speaker|headphone|power ?bank)' or p ~ '(electronic|computer|microphone)' then dk_xtype('electronics', title, path)
+    when t ~ '(earbuds|\ybuds\y|charger|cable|speaker|headphone|power ?bank)' or p ~ '(electronic|computer|microphone)' then public.dk_xtype('electronics'::text, title, path)
     when p ~ '(furniture|home decor)' then 'home_other'
     when t ~ '(cat food|dog food|pet food)' or p ~ '(\ypet\y|cat food|dog food)' then 'grocery_other'
     when p ~ '(hair|beauty|personal care|oral|men.s care|skin|handwash|hand wash|shav|deodorant|cosmetic|makeup)' or t ~ '(\yhair\y|\yshav|veet|shampoo|conditioner|toothpaste|tooth ?brush|face ?(wash|cream|pack|serum)|body (wash|lotion|spray|mist)|shower|mouth ?wash|\ylotion\y|serum|moisturi|sunscreen|deodorant|roll.on|sanitary|\ypads?\y|whiten|fairness|vaseline|talc|baby (powder|lotion|oil|bath)|gatsby|hand ?wash|\ysoap\y|cr[eè]me|razor|lipstick|hair oil|perfume|\ylip\y|\ynail\y)' then 'personal'
