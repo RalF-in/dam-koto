@@ -1,11 +1,17 @@
-import sys, re
+import sys, re, random, time, html
 sys.path.insert(0, "scrapers")
-import common, requests
+import common, requests, startech
+common.DELAY = 0.8
+random.seed(11)
 H = {"User-Agent": common.UA}
-t = requests.get("https://www.startech.com.bd/laptop-notebook/laptop?limit=90&page=2", headers=H, timeout=30).text
-for m in list(re.finditer(r'<div class="p-item-price">(.*?)</div>', t, re.S))[:6]:
-    print("ST price:", re.sub(r"\s+", " ", m.group(1))[:300])
-i = t.find('class="p-item-actions"'); print("ST actions:", re.sub(r"\s+", " ", t[i:i+600]))
-h = requests.get("https://www.startech.com.bd/", headers=H, timeout=30).text
-j = h.find('class="nav-menu"') if 'class="nav-menu"' in h else h.find("<nav")
-print("ST nav html:", re.sub(r"\s+", " ", h[j:j+2500]))
+cats = startech.top_categories(common.fetch(startech.BASE + "/"))
+print("CHECK startech top categories", len(cats), [c.rsplit("/", 1)[-1] for c in cats])
+page = common.fetch(cats[0] + "?limit=90&page=1")
+cs = startech.cards(page)
+print("CHECK first cat", cats[0], "cards", len(cs), re.findall(r"\((\d+) Pages?\)", page))
+disc = [c for c in cs if c[4]][:4] + random.sample(cs, 2)
+for url, name, img, price, old, stock in disc:
+    t = common.fetch(url)
+    txt = html.unescape(re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", t, flags=re.S)))
+    i = txt.find("Price")
+    print("CHECK", name[:45], "| listing", price, old, stock, "| detail:", txt[i:i+110], flush=True)

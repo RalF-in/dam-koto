@@ -25,6 +25,7 @@ SHOPS = {
     "applegadgets": ("Apple Gadgets", "https://www.applegadgetsbd.com"),
     "ultratech": ("Ultra Technology", "https://www.ultratech.com.bd"),
     "binarylogic": ("Binary Logic", "https://www.binarylogic.com.bd"),
+    "startech": ("Star Tech", "https://www.startech.com.bd"),
 }
 
 
