@@ -2,10 +2,10 @@
 Usage: python scrapers/crawl.py <shajgoj|beautybooth> [--limit N] [--budget-minutes M]"""
 import argparse, sys, time
 import common
-import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve
+import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve, dorjibari, lottobd
 
 MODS = {"shajgoj": shajgoj, "beautybooth": beautybooth, "pixie": pixie, "koreanshop": koreanshop, "rupchorcha": rupchorcha, "arogga": arogga, "shwapno": shwapno,
-        "yellow": yellow, "bata": bata, "kaykraft": kaykraft, "lereve": lereve}
+        "yellow": yellow, "bata": bata, "kaykraft": kaykraft, "lereve": lereve, "dorjibari": dorjibari, "lottobd": lottobd}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("shop", choices=MODS)

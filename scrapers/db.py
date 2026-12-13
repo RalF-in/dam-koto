@@ -15,6 +15,8 @@ SHOPS = {
     "bata": ("Bata", "https://www.batabd.com"),
     "kaykraft": ("Kay Kraft", "https://www.kaykraft.com"),
     "lereve": ("Le Reve", "https://www.lerevecraze.com"),
+    "dorjibari": ("Dorjibari", "https://dorjibari.com.bd"),
+    "lottobd": ("Lotto", "https://www.lottobd.com"),
 }
 
 
