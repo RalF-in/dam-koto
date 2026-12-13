@@ -99,7 +99,7 @@ def regular_after(pattern, price_group=1, regular_group=2):
 
     def read(text, price):
         for m in rx.finditer(text):
-            if to_taka(m.group(price_group)) == price:
+            if price_group is None or to_taka(m.group(price_group)) == price:
                 return to_taka(m.group(regular_group))
         return None
     return read

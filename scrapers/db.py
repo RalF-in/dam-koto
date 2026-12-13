@@ -26,6 +26,11 @@ SHOPS = {
     "ultratech": ("Ultra Technology", "https://www.ultratech.com.bd"),
     "binarylogic": ("Binary Logic", "https://www.binarylogic.com.bd"),
     "startech": ("Star Tech", "https://www.startech.com.bd"),
+    "koreanmartbd": ("Korean Mart BD", "https://koreanmartbd.com"),
+    "dazzle": ("Dazzle", "https://dazzle.com.bd"),
+    "akhtar": ("Akhtar Furniture", "https://akhtar.com.bd"),
+    "casio": ("Japan Timepiece (Casio)", "https://casio.com.bd"),
+    "watchshop": ("Watch Shop BD", "https://watchshop.com.bd"),
 }
 
 

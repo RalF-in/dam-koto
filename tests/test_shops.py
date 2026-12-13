@@ -233,3 +233,14 @@ def test_startech_cards():
     assert cs[1][3:5] == (1200, None)
 
 
+
+
+def test_regular_price_readers():
+    from sitemap_shop import regular_after
+    r = regular_after(r"Regular Price:\s*([\d,]+)\s*৳", None, 1)
+    assert r("... Regular Price: 8,990 ৳ EMI", 6990) == 8990 and r("nothing", 6990) is None
+    k = regular_after(r"৳\s?([\d,]+)\s*৳\s?([\d,]+)\s*(?:In stock|Out of stock)")
+    assert k("other ৳299 ৳350 In stock ... X ৳1,009 ৳1,300 In stock", 1009) == 1300     # ignores a related product's pair
+    assert k("৳1,009 ৳1,300 In stock", 999) is None
+
+
