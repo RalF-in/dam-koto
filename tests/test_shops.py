@@ -253,3 +253,11 @@ def test_open_graph_fallback_and_offer_price():
     assert (r["sale_price"], r["regular_price"], r["category"], r["image_url"]) == (19900, 21398, "electronics", "https://i/tv.jpg")
 
 
+
+
+def test_ryans_special_and_regular_price():
+    import ryans
+    page = """<script type="application/ld+json">{"@type":"Product","name":"Apple 40W Adapter","brand":{"@type":"Brand","name":"Apple"},"offers":{"@type":"Offer","price":"5900","availability":"https://schema.org/InStock"}}</script>
+<body>Special Price Tk 5,900 &nbsp; Save Extra Tk 50 on online order Regular Price Tk 6,400 &nbsp; EMI TK 534</body>"""
+    r = ryans.parse("https://www.ryans.com/x", page)
+    assert (r["brand"], r["sale_price"], r["regular_price"]) == ("Apple", 5900, 6400)
