@@ -147,6 +147,17 @@ def common_cosmetics_default():
     return common.new_record("x", "u")["category"] == "cosmetics"
 
 
+def test_dorjibari_and_lotto_feeds():
+    import dorjibari, lottobd
+    p = {"id": 5, "handle": "x", "title": "GREY CASUAL LIFESTYLE SHOE FOR MEN 8021213", "vendor": "Lotto", "tags": [],
+         "product_type": "SHOE", "body_html": "", "images": [], "variants": [
+             {"title": "40", "price": "2093.00", "compare_at_price": "2990.00", "available": True}]}
+    r = lottobd.parse("https://www.lottobd.com/products/x", json.dumps(p))
+    assert (r["shop"], r["category"], r["brand"], r["regular_price"], r["sale_price"]) == ("lottobd", "clothing", "Lotto", 2990, 2093)
+    r = dorjibari.parse("https://dorjibari.com.bd/products/x", json.dumps(p))
+    assert (r["shop"], r["category"], r["brand"]) == ("dorjibari", "clothing", "Dorjibari")
+
+
 def test_woo_store_prices_and_sale():
     import kaykraft, lereve
     p = {"id": 1, "name": "Women&#8217;s Printed Kurti", "sku": "K1", "type": "simple", "permalink": "https://www.kaykraft.com/product/k1/",
