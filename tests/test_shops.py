@@ -244,3 +244,11 @@ def test_regular_price_readers():
     assert k("৳1,009 ৳1,300 In stock", 999) is None
 
 
+
+
+def test_open_graph_fallback_and_offer_price():
+    import ministerbd
+    page = """<meta property="og:title" content="MINISTER M-32 &amp;#x20;LED TV" /><meta property="product:price:amount" content="19900" />
+<meta property="og:image" content="https://i/tv.jpg" /><body>M-32 SMILE LED TV Price: BDT 21,398 Offer Price: BDT 19,900 Availability: In stock</body>"""
+    r = ministerbd.parse("https://ministerbd.com/tv.html", page)
+    assert (r["sale_price"], r["regular_price"], r["category"], r["image_url"]) == (19900, 21398, "electronics", "https://i/tv.jpg")
