@@ -231,3 +231,5 @@ def test_startech_cards():
     r = startech.parse("u", startech.load("u"))
     assert (r["title"], r["sale_price"], r["regular_price"], r["brand"]) == ('MSI Modern 15 "FHD" Laptop', 103000, 103000, "MSI")
     assert cs[1][3:5] == (1200, None)
+
+
