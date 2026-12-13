@@ -1,7 +1,6 @@
 """Shwapno (shwapno.com): a grocery chain. robots.txt blocks any URL with '?', so only plain product pages are fetched.
-The product sitemaps (about 14,000 URLs, mostly food) are cut down to likely beauty items by words in the URL slug; parse()
-then confirms the page's first breadcrumb is 'Beauty & Health' and rejects anything else. Product data is the schema.org Product
-inside the Next.js page payload."""
+The product sitemaps hold about 14,000 URLs, mostly food. Items whose first breadcrumb is 'Beauty & Health' are cosmetics, the
+rest are groceries. Product data is the schema.org Product inside the Next.js page payload."""
 import json, re
 from common import fetch, sitemap_locs, to_taka, excerpt, new_record
 
@@ -15,7 +14,11 @@ def product_urls(limit=None):
     idx = [u for u in sitemap_locs(fetch(BASE + "/sitemap-products.xml")) if u.endswith(".xml")]
     urls = []
     for s in idx:
-        urls += [u for u in sitemap_locs(fetch(s)) if KW.search(u.rsplit("/", 1)[-1])]
+        urls += sitemap_locs(fetch(s))
+        if limit and len(urls) >= limit:
+            break
+    # beauty-looking slugs first, so the cosmetics listings are refreshed before the food aisles
+    urls.sort(key=lambda u: not KW.search(u.rsplit("/", 1)[-1]))
     return urls[:limit] if limit else urls
 
 
@@ -39,8 +42,8 @@ def parse(url, html):
     if not p:
         raise ValueError("no Product data")
     crumbs = [c.get("name", "") for c in (bc or {}).get("itemListElement", [])]
-    if not crumbs or not crumbs[0].startswith("Beauty"):
-        raise ValueError("not a beauty item")
+    if not crumbs:
+        raise ValueError("no breadcrumb")
     offer = p.get("offers") or {}
     # the price object may start with oldPrice/oldPriceValue when discounted, so read keys, not their order
     blk = re.search(r'"price":\{[^{}]*"priceValue":[^{}]*\}', f)
@@ -51,6 +54,7 @@ def parse(url, html):
     old = val("oldPriceValue")
     disc = (old - price) if old and old > price else (val("discountAmountValue") or 0)
     rec = new_record("shwapno", url)
+    rec["category"] = "cosmetics" if crumbs[0].startswith("Beauty") else "grocery"
     name = re.sub(r"^Shop\s+|\s+at Shwapno\.com$", "", (p.get("name") or "").strip())
     rec["title"] = name
     rec["sku"] = p.get("sku")
