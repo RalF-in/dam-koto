@@ -31,6 +31,9 @@ SHOPS = {
     "akhtar": ("Akhtar Furniture", "https://akhtar.com.bd"),
     "casio": ("Japan Timepiece (Casio)", "https://casio.com.bd"),
     "watchshop": ("Watch Shop BD", "https://watchshop.com.bd"),
+    "hatil": ("Hatil", "https://hatil.com"),
+    "transcom": ("Transcom Digital", "https://transcomdigital.com"),
+    "ministerbd": ("Minister Hi-Tech", "https://ministerbd.com"),
 }
 
 
