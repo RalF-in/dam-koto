@@ -5,6 +5,15 @@ import html, json, re
 from common import fetch, to_taka, excerpt, new_record
 
 
+def brand_guess(p):
+    """Product brand from a WooCommerce brands taxonomy if the store has one, else the title's first word."""
+    for b in p.get("brands") or []:
+        if b.get("name"):
+            return html.unescape(b["name"]).strip()
+    words = re.sub(r"[^\w &.'-]", " ", html.unescape(p.get("name") or "")).split()
+    return words[0] if words else None
+
+
 class WooStore:
     def __init__(self, slug, base, brand, ns="wc/store/v1", category="clothing", extra=None, max_pages=700):
         self.slug, self.base, self.brand, self.ns = slug, base.rstrip("/"), brand, ns
@@ -57,7 +66,7 @@ class WooStore:
         rec["category"] = self.category
         rec["title"] = html.unescape(p["name"]).strip()
         rec["sku"] = p.get("sku") or str(p["id"])
-        rec["brand"] = self.brand
+        rec["brand"] = self.brand(p) if callable(self.brand) else self.brand
         rec["category_path"] = [html.unescape(c["name"]) for c in p.get("categories", [])]
         imgs = p.get("images") or []
         rec["image_url"] = imgs[0]["src"] if imgs else None

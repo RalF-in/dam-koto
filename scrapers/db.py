@@ -17,6 +17,10 @@ SHOPS = {
     "lereve": ("Le Reve", "https://www.lerevecraze.com"),
     "dorjibari": ("Dorjibari", "https://dorjibari.com.bd"),
     "lottobd": ("Lotto", "https://www.lottobd.com"),
+    "diamu": ("Diamu", "https://diamu.com.bd"),
+    "smartbd": ("Smart Technologies", "https://smartbd.com"),
+    "otobi": ("Otobi", "https://otobi.com"),
+    "bigbasket": ("Big Basket BD", "https://bigbasket.com.bd"),
 }
 
 
@@ -37,6 +41,8 @@ def migrate(conn):
         conn.execute("insert into shops(slug,name,base_url) values (%s,%s,%s) on conflict (slug) do nothing", (slug, name, base))
     conn.execute("insert into categories(slug,name) values ('cosmetics','Cosmetics & Beauty') on conflict (slug) do nothing")
     conn.execute("insert into categories(slug,name) values ('clothing','Clothing, sarees & shoes') on conflict (slug) do nothing")
+    for slug, name in (("electronics", "Electronics"), ("home", "Home & furniture"), ("books", "Books"), ("grocery", "Groceries")):
+        conn.execute("insert into categories(slug,name) values (%s,%s) on conflict (slug) do nothing", (slug, name))
 
 
 def shop_id(conn, slug):
