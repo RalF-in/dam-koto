@@ -211,3 +211,25 @@ def test_sitemap_shop_jsonld_and_save_line():
     assert (r["sale_price"], r["regular_price"]) == (1830, 1830)       # its own pattern ("1,830৳ 2,200৳ Ex Tax") is absent here
     r = ultratech.parse("https://www.ultratech.com.bd/x", TL.replace("Discount Price \u09f31,830 \u09f32,200", "Write a review 1,830\u09f3 2,200\u09f3 Ex Tax: 1,830\u09f3"))
     assert (r["sale_price"], r["regular_price"]) == (1830, 2200)
+
+
+ST_PAGE = """<div id="content"><div class="p-item" itemprop="itemListElement" itemscope><meta itemprop="position" content="1" />
+<meta itemprop="url" content="https://www.startech.com.bd/x-laptop" /><meta itemprop="name" content="MSI Modern 15 &quot;FHD&quot; Laptop" />
+<div class="p-item-img"><a href="u"><img itemprop="image" src="https://i/1.webp"></a></div>
+<div class="p-item-price"> <span class="price-new">103,000৳</span> <span class="price-old">109,900৳</span> </div></div>
+<div class="p-item" itemprop="itemListElement"><meta itemprop="url" content="https://www.startech.com.bd/y-mouse" /><meta itemprop="name" content="Mouse" />
+<div class="p-item-price"> <span>1,200৳</span> </div></div>
+<div class="p-item" itemprop="itemListElement"><meta itemprop="url" content="https://www.startech.com.bd/z" /><meta itemprop="name" content="Soon" />
+<div class="p-item-price"> <span>Up Coming</span> </div></div>Showing 1 to 90 of 100 (2 Pages)"""
+
+
+def test_startech_cards():
+    import startech
+    cs = startech.cards(ST_PAGE)
+    assert [c[0] for c in cs] == ["https://www.startech.com.bd/x-laptop", "https://www.startech.com.bd/y-mouse"]
+    startech.cache["u"] = json.dumps({"name": cs[0][1], "img": cs[0][2], "price": cs[0][3], "old": cs[0][4], "stock": True, "cat": "laptop"})
+    r = startech.parse("u", startech.load("u"))
+    assert (r["title"], r["sale_price"], r["regular_price"], r["brand"]) == ('MSI Modern 15 "FHD" Laptop', 103000, 103000, "MSI")
+    assert cs[1][3:5] == (1200, None)
+
+
