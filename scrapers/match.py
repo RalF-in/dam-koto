@@ -53,12 +53,18 @@ def same_size(a, b):
     return abs(x - y) <= 0.01 * max(x, y)
 
 
+_LOADED = {}
+
+
 def load(conn, slug):
-    cur = conn.execute("""select l.id,l.title,l.brand_norm,l.title_clean,l.size_value,l.size_unit,l.pack_count
-                          from listings l join shops s on s.id=l.shop_id where s.slug=%s and l.title_clean is not null
-                          and l.category_id=(select id from categories where slug='cosmetics')""", (slug,))   # clothing is browsed within a shop, not matched across shops
-    cols = [c.name for c in cur.description]
-    return [dict(zip(cols, r)) for r in cur.fetchall()]
+    """A shop's matchable listings (cached for the run). Clothing is browsed within a shop, not matched across shops."""
+    if slug not in _LOADED:
+        cur = conn.execute("""select l.id,l.title,l.brand_norm,l.title_clean,l.size_value,l.size_unit,l.pack_count
+                              from listings l join shops s on s.id=l.shop_id where s.slug=%s and l.title_clean is not null
+                              and l.category_id in (select id from categories where slug <> 'clothing')""", (slug,))
+        cols = [c.name for c in cur.description]
+        _LOADED[slug] = [dict(zip(cols, r)) for r in cur.fetchall()]
+    return _LOADED[slug]
 
 
 def pair(conn, slug_a, slug_b):
@@ -151,10 +157,14 @@ if __name__ == "__main__":
         slugs = [r[0] for r in conn.execute("select s.slug from shops s where exists (select 1 from listings l where l.shop_id=s.id) order by s.id")]
         pairs = [(a, b) for i, a in enumerate(slugs) for b in slugs[i + 1:]]
     for a, b in pairs:
+        if not load(conn, a) or not load(conn, b):
+            continue
         stats, samples, na, nb = pair(conn, a, b)
-        made = promote(conn)
-        print(f"RESULT {a}={na} {b}={nb} auto={stats['auto']} review={stats['review']} products_created={made}")
+        if stats["auto"] or stats["review"]:
+            print(f"RESULT {a}={na} {b}={nb} auto={stats['auto']} review={stats['review']}")
         for k in ("auto", "review"):
-            for s in samples[k]:
+            for s in samples[k][:3]:
                 print(k.upper(), s)
+    # one pass at the end: pairs are taken best score first, so a third shop joins the product the first two made
+    print(f"products created: {promote(conn)}")
     db.refresh_site(conn)
