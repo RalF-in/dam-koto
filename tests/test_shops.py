@@ -196,3 +196,16 @@ def test_woo_brand_guess_and_new_category_shops():
     r = diamu.parse(p["permalink"], json.dumps(p))
     assert (r["category"], r["brand"], r["regular_price"], r["sale_price"]) == ("electronics", "JBL", 49999, 44500)
     assert otobi.parse(p["permalink"], json.dumps(p))["category"] == "home"
+
+
+TL = """<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Ocypus Gamma A40 CPU Cooler","sku":"A40",
+"brand":{"@type":"Brand","name":"Ocypus"},"image":["https://i/1.jpg"],"description":"Cooler","offers":{"@type":"Offer","price":1830,"priceCurrency":"BDT",
+"availability":"https://schema.org/InStock"}}</script><body>Campaign : Year End Winter Sale Save \u09f3370 on this offer ... \u09f31,830 \u09f32,200</body>"""
+
+
+def test_sitemap_shop_jsonld_and_save_line():
+    import techland, ultratech
+    r = techland.parse("https://www.techlandbd.com/x", TL)
+    assert (r["category"], r["brand"], r["sale_price"], r["regular_price"], r["in_stock"]) == ("electronics", "Ocypus", 1830, 2200, True)
+    r = ultratech.parse("https://www.ultratech.com.bd/x", TL)
+    assert (r["sale_price"], r["regular_price"]) == (1830, 1830)       # no verified list-price rule: no sale shown

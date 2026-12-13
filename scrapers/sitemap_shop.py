@@ -1,0 +1,98 @@
+"""Generic shop read from its XML sitemaps and the schema.org Product JSON-LD on each product page.
+A shop module is a few lines:
+    feed = SitemapShop("slug", "https://example.com", ["https://example.com/sitemap.xml"], category="electronics")
+    product_urls, parse = feed.product_urls, feed.parse
+JSON-LD carries the price the shop is selling at today. The list price (for a strike-through) is optional:
+pass regular=lambda page_text, price -> int | None for shops that show one in a way we have verified."""
+import html, re
+from common import fetch, sitemap_locs, to_taka, excerpt, new_record, jsonld_blocks, find_type
+
+
+def _offer(prod):
+    o = prod.get("offers")
+    if isinstance(o, list):
+        o = next((x for x in o if isinstance(x, dict)), None)
+    return o if isinstance(o, dict) else {}
+
+
+def _price(o):
+    for k in ("price", "lowPrice"):
+        v = to_taka(o.get(k))
+        if v:
+            return v
+    spec = o.get("priceSpecification")
+    if isinstance(spec, list):
+        spec = spec[0] if spec else None
+    return to_taka((spec or {}).get("price")) if isinstance(spec, dict) else None
+
+
+def _name(x):
+    if isinstance(x, dict):
+        x = x.get("name")
+    return html.unescape(x).strip() if isinstance(x, str) and x.strip() else None
+
+
+class SitemapShop:
+    def __init__(self, slug, base, sitemaps, category="electronics", child=None, keep=None, brand=None, regular=None):
+        """sitemaps: sitemap URLs; an index is expanded into its children whose URL matches `child` (regex).
+        keep: regex a product URL must match. brand: optional function(title) -> brand when JSON-LD has none."""
+        self.slug, self.base, self.sitemaps, self.category = slug, base.rstrip("/"), sitemaps, category
+        self.child, self.keep, self.brand, self.regular = re.compile(child) if child else None, re.compile(keep) if keep else None, brand, regular
+
+    def product_urls(self, limit=None):
+        urls, seen = [], set()
+        queue = list(self.sitemaps)
+        while queue:
+            locs = sitemap_locs(fetch(queue.pop(0)))
+            for u in locs:
+                if u.endswith(".xml") or "sitemap" in u.rsplit("/", 1)[-1] and "xml" in u:
+                    if not self.child or self.child.search(u):
+                        queue.append(u)
+                elif u not in seen and (not self.keep or self.keep.search(u)):
+                    seen.add(u)
+                    urls.append(u)
+            if limit and len(urls) >= limit:
+                break
+        return urls[:limit] if limit else urls
+
+    def parse(self, url, page):
+        blocks = jsonld_blocks(page)
+        prod = find_type(blocks, "Product")
+        if not prod:
+            raise ValueError("no Product JSON-LD")
+        o = _offer(prod)
+        price = _price(o)
+        if not price:
+            raise ValueError("no price")
+        title = _name(prod.get("name"))
+        if not title:
+            raise ValueError("no title")
+        rec = new_record(self.slug, url)
+        rec["category"] = self.category
+        rec["title"] = title
+        rec["sku"] = str(prod.get("sku") or prod.get("mpn") or "") or None
+        rec["brand"] = _name(prod.get("brand")) or (self.brand(title) if self.brand else None) or title.split()[0]
+        bc = find_type(blocks, "BreadcrumbList")
+        crumbs = [_name(c.get("name") or (c.get("item") or {})) for c in (bc or {}).get("itemListElement", []) if isinstance(c, dict)]
+        rec["category_path"] = [c for c in crumbs[1:-1] if c]
+        img = prod.get("image")
+        img = img[0] if isinstance(img, list) and img else img
+        rec["image_url"] = (img.get("url") if isinstance(img, dict) else img) or None
+        rec["description_excerpt"] = excerpt(html.unescape(prod.get("description") or ""))
+        reg = None
+        if self.regular:
+            text = re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", page, flags=re.S))
+            reg = self.regular(html.unescape(text), price)
+        rec["sale_price"] = price
+        rec["regular_price"] = reg if reg and reg > price else price
+        av = str(o.get("availability", ""))
+        rec["in_stock"] = not re.search(r"OutOfStock|SoldOut|Discontinued", av)
+        rec["attributes"] = {}
+        rec["raw"] = None
+        return rec
+
+
+def save_on_offer(text, price):
+    """Techland: 'Save ৳370 on this offer' means list price = price + 370."""
+    m = re.search(r"Save\s*৳\s*([\d,]+)\s*on this offer", text)
+    return price + to_taka(m.group(1)) if m else None
