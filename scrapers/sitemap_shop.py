@@ -55,9 +55,23 @@ class SitemapShop:
                 break
         return urls[:limit] if limit else urls
 
+    @staticmethod
+    def _open_graph(page):
+        """Fallback for shops with no JSON-LD: product title, image and price from og:/product: meta tags."""
+        meta = {}
+        for m in re.finditer(r'<meta\s+[^>]*?(?:property|name)="([^"]+)"[^>]*?content="([^"]*)"', page):
+            meta.setdefault(m.group(1), html.unescape(html.unescape(m.group(2))))
+        price = meta.get("product:price:amount") or meta.get("og:price:amount")
+        if not meta.get("og:title") or not to_taka(price):
+            return None
+        return {"name": meta["og:title"], "image": meta.get("og:image"), "description": meta.get("og:description"), "brand": meta.get("product:brand"),
+                "offers": {"price": price, "availability": meta.get("product:availability") or meta.get("og:availability") or ""}}
+
     def parse(self, url, page):
         blocks = jsonld_blocks(page)
         prod = find_type(blocks, "Product")
+        if not prod:
+            prod = self._open_graph(page)
         if not prod:
             raise ValueError("no Product JSON-LD")
         o = _offer(prod)
