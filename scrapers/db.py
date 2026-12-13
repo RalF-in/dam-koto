@@ -34,6 +34,9 @@ SHOPS = {
     "hatil": ("Hatil", "https://hatil.com"),
     "transcom": ("Transcom Digital", "https://transcomdigital.com"),
     "ministerbd": ("Minister Hi-Tech", "https://ministerbd.com"),
+    "ryans": ("Ryans Computers", "https://ryans.com"),
+    "gulbhahar": ("Gulbhahar", "https://www.gulbhahar.com"),
+    "nymistore": ("Nymi Store", "https://www.nymistore.com"),
 }
 
 

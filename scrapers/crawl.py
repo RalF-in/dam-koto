@@ -2,10 +2,10 @@
 Usage: python scrapers/crawl.py <shajgoj|beautybooth> [--limit N] [--budget-minutes M]"""
 import argparse, sys, time
 import common
-import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve, dorjibari, lottobd, diamu, smartbd, otobi, bigbasket, techland, applegadgets, ultratech, binarylogic, startech, koreanmartbd, dazzle, akhtar, casio, watchshop, hatil, transcom, ministerbd
+import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve, dorjibari, lottobd, diamu, smartbd, otobi, bigbasket, techland, applegadgets, ultratech, binarylogic, startech, koreanmartbd, dazzle, akhtar, casio, watchshop, hatil, transcom, ministerbd, ryans, gulbhahar, nymistore
 
 MODS = {"shajgoj": shajgoj, "beautybooth": beautybooth, "pixie": pixie, "koreanshop": koreanshop, "rupchorcha": rupchorcha, "arogga": arogga, "shwapno": shwapno,
-        "yellow": yellow, "bata": bata, "kaykraft": kaykraft, "lereve": lereve, "dorjibari": dorjibari, "lottobd": lottobd, "diamu": diamu, "smartbd": smartbd, "otobi": otobi, "bigbasket": bigbasket, "techland": techland, "applegadgets": applegadgets, "ultratech": ultratech, "binarylogic": binarylogic, "startech": startech, "koreanmartbd": koreanmartbd, "dazzle": dazzle, "akhtar": akhtar, "casio": casio, "watchshop": watchshop, "hatil": hatil, "transcom": transcom, "ministerbd": ministerbd}
+        "yellow": yellow, "bata": bata, "kaykraft": kaykraft, "lereve": lereve, "dorjibari": dorjibari, "lottobd": lottobd, "diamu": diamu, "smartbd": smartbd, "otobi": otobi, "bigbasket": bigbasket, "techland": techland, "applegadgets": applegadgets, "ultratech": ultratech, "binarylogic": binarylogic, "startech": startech, "koreanmartbd": koreanmartbd, "dazzle": dazzle, "akhtar": akhtar, "casio": casio, "watchshop": watchshop, "hatil": hatil, "transcom": transcom, "ministerbd": ministerbd, "ryans": ryans, "gulbhahar": gulbhahar, "nymistore": nymistore}
 
 ap = argparse.ArgumentParser()
 ap.add_argument("shop", choices=MODS)
