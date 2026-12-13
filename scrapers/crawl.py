@@ -1,6 +1,6 @@
 """Crawl one shop into Postgres. Skips listings seen recently, stops at the time budget.
 Usage: python scrapers/crawl.py <shajgoj|beautybooth> [--limit N] [--budget-minutes M]"""
-import argparse, sys, time
+import argparse, os, sys, time
 import common
 import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve, dorjibari, lottobd, diamu, smartbd, otobi, bigbasket, techland, applegadgets, ultratech, binarylogic, startech, koreanmartbd, dazzle, akhtar, casio, watchshop, hatil, transcom, ministerbd, ryans, gulbhahar, nymistore
 
@@ -40,6 +40,11 @@ for i, u in enumerate(todo):
         print("FAIL", u, str(e)[:100], flush=True)
     if (i + 1) % 200 == 0:
         print(f"progress {i+1}/{len(todo)} ok={ok} fail={bad}", flush=True)
+        # The free Neon plan holds 512 MB. Stop adding new listings well before that (DB_LIMIT_MB, default 400).
+        size_mb = conn.execute("select pg_database_size(current_database())/1048576.0").fetchone()[0]
+        if size_mb > float(os.environ.get("DB_LIMIT_MB", "400")):
+            print(f"database is {size_mb:.0f} MB, over the limit: stopping", flush=True)
+            break
 print(f"SUMMARY shop={a.shop} ok={ok} fail={bad} remaining={len(todo) - ok - bad}")
 n = conn.execute("select count(*) from listings where shop_id=%s", (sid,)).fetchone()[0]
 print(f"listings in db for {a.shop}: {n}")
