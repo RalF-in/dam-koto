@@ -1,0 +1,13 @@
+name: probe
+on:
+  push:
+    branches: [claude/project-thread-jhlfwk]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "psycopg[binary]"
+      - run: python scrapers/_probe.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
