@@ -60,7 +60,7 @@ def test_arogga_parse_item():
     assert [i["name"] for i in arogga._items(html)] == ["Innsaei Cleansing Foam 150ml"]
 
 
-def test_shwapno_parse_beauty_and_reject_food():
+def test_shwapno_parse_beauty_and_grocery():
     import shwapno
     def page(crumb):
         ld = {"@context": "https://schema.org", "@type": "Product", "name": "Shop NIVEA Soft Cream 100ml at Shwapno.com", "sku": "3",
@@ -70,9 +70,8 @@ def test_shwapno_parse_beauty_and_reject_food():
         return 'self.__next_f.push([1,"' + body.replace('"', '\\"') + '"])'
     r = shwapno.parse("https://www.shwapno.com/x", page("Beauty & Health"))
     assert (r["title"], r["brand"], r["sale_price"], r["regular_price"], r["category_path"]) == ("NIVEA Soft Cream 100ml", "NIVEA", 440, 480, ["Skincare"])
-    import pytest
-    with pytest.raises(ValueError):
-        shwapno.parse("u", page("Grocery"))
+    assert r["category"] == "cosmetics"
+    assert shwapno.parse("u", page("Grocery"))["category"] == "grocery"
 
 
 BB = r'''<script type="application/ld+json">{"@type":"Product","name":"Wishcare Hair Growth Serum Concentrate 30ml","sku":"1",
