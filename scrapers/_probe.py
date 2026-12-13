@@ -12,7 +12,7 @@ def probe(a):
     out=[]
     for host in (d,"www."+d):
         try:
-            r=requests.get(f"https://{host}/robots.txt",headers=H,timeout=12,allow_redirects=True)
+            r=requests.get(f"https://{host}/robots.txt",headers=H,timeout=(6,8),allow_redirects=True)
         except Exception as e:
             continue
         rt=r.text if r.status_code==200 else ""
@@ -20,7 +20,7 @@ def probe(a):
         res=[host,"robots",r.status_code,"BAN" if ban else "ok"]
         for p in ("/products.json?limit=1","/wp-json/wc/store/v1/products?per_page=1","/sitemap.xml","/sitemap_index.xml"):
             try:
-                x=requests.get(f"https://{host}{p}",headers=H,timeout=12)
+                x=requests.get(f"https://{host}{p}",headers=H,timeout=(6,8))
                 t=x.text[:200].replace("\n"," ")
                 kind="json" if x.text.lstrip()[:1] in "[{" else ("xml" if "<" in x.text[:50] else "?")
                 res.append(f"{p.split('?')[0]}={x.status_code}/{kind}")
@@ -28,7 +28,12 @@ def probe(a):
                 res.append(f"{p.split('?')[0]}=ERR")
         return cat,res
     return cat,[d,"unreachable"]
+import os, threading
+threading.Timer(300, lambda: os._exit(0)).start()
 jobs=[(c,d) for c,v in C.items() for d in v.split()]
-with cf.ThreadPoolExecutor(12) as ex:
-    for cat,res in ex.map(probe,jobs):
-        print("P",cat," ".join(map(str,res)))
+ex=cf.ThreadPoolExecutor(16)
+fs=[ex.submit(probe,j) for j in jobs]
+for f in cf.as_completed(fs):
+    cat,res=f.result()
+    print("P",cat," ".join(map(str,res)),flush=True)
+os._exit(0)
