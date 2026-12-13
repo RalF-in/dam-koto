@@ -1,6 +1,6 @@
 """Star Tech (startech.com.bd): Bangladesh's biggest computer and gadget shop. Its sitemap mixes 28k category and product URLs,
 so instead we read the category listing pages (90 products a page, robots.txt allows ?limit and ?page): every product card
-carries its URL, name, picture and price (price-new / price-old when discounted). Top-level categories come from the main menu."""
+carries its URL, name, picture and cash price. Top-level categories come from the main menu."""
 import json, re, html
 from common import fetch, to_taka, new_record
 
@@ -77,7 +77,9 @@ def parse(url, text):
     rec["category_path"] = [p["cat"].replace("-", " ")]
     rec["image_url"] = p["img"]
     rec["sale_price"] = p["price"]
-    rec["regular_price"] = p["old"] if p["old"] and p["old"] > p["price"] else p["price"]
+    # The card's struck-through number is Star Tech's card/online price, not a list price (the page's "Regular Price" is
+    # higher still and only on the product page), so no sale is claimed: the cash price is simply the price.
+    rec["regular_price"] = p["price"]
     rec["in_stock"] = bool(p["stock"])
     rec["attributes"] = {}
     rec["raw"] = None

@@ -229,5 +229,5 @@ def test_startech_cards():
     assert [c[0] for c in cs] == ["https://www.startech.com.bd/x-laptop", "https://www.startech.com.bd/y-mouse"]
     startech.cache["u"] = json.dumps({"name": cs[0][1], "img": cs[0][2], "price": cs[0][3], "old": cs[0][4], "stock": True, "cat": "laptop"})
     r = startech.parse("u", startech.load("u"))
-    assert (r["title"], r["sale_price"], r["regular_price"], r["brand"]) == ('MSI Modern 15 "FHD" Laptop', 103000, 109900, "MSI")
+    assert (r["title"], r["sale_price"], r["regular_price"], r["brand"]) == ('MSI Modern 15 "FHD" Laptop', 103000, 103000, "MSI")
     assert cs[1][3:5] == (1200, None)
