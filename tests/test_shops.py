@@ -242,3 +242,5 @@ def test_regular_price_readers():
     k = regular_after(r"৳\s?([\d,]+)\s*৳\s?([\d,]+)\s*(?:In stock|Out of stock)")
     assert k("other ৳299 ৳350 In stock ... X ৳1,009 ৳1,300 In stock", 1009) == 1300     # ignores a related product's pair
     assert k("৳1,009 ৳1,300 In stock", 999) is None
+
+
