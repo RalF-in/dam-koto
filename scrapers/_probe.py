@@ -13,5 +13,5 @@ disc = [c for c in cs if c[4]][:4] + random.sample(cs, 2)
 for url, name, img, price, old, stock in disc:
     t = common.fetch(url)
     txt = html.unescape(re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<style.*?</style>|<[^>]+>", " ", t, flags=re.S)))
-    i = txt.find("Price")
-    print("CHECK", name[:45], "| listing", price, old, stock, "| detail:", txt[i:i+110], flush=True)
+    i = max(txt.find("Regular Price") - 60, 0)
+    print("CHECK", name[:45], "| listing", price, old, stock, "| detail:", txt[i:i+150], flush=True)
