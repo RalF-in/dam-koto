@@ -4,6 +4,7 @@ on:
     inputs:
       limit: { description: "Max products per shop (0 = all)", default: "0" }
       fresh_hours: { description: "Skip pages fetched within this many hours (0 = refetch all)", default: "20" }
+      workers: { description: "Pages fetched at once per shop", default: "4" }
       shops: { description: "Shops as a JSON list, e.g. [\"beautybooth\"] (blank = all)", default: "" }
   schedule:
     - cron: "0 22 * * *"   # 04:00 Dhaka time
@@ -23,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install requests "psycopg[binary]"
-      - run: python scrapers/crawl.py ${{ matrix.shop }} --limit ${{ github.event.inputs.limit || 0 }} --fresh-hours ${{ github.event.inputs.fresh_hours || 20 }}
+      - run: python scrapers/crawl.py ${{ matrix.shop }} --limit ${{ github.event.inputs.limit || 0 }} --fresh-hours ${{ github.event.inputs.fresh_hours || 20 }} --workers ${{ github.event.inputs.workers || 4 }}
         env:
           PYTHONPATH: scrapers
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
