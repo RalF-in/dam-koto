@@ -239,11 +239,11 @@ export async function getDeals(a: { group?: string; page?: number; limit?: numbe
   const offset = Math.max(0, ((a.page ?? 1) - 1) * limit);
   const rows = await q(
     `with d as (
-       select l.*, coalesce('p' || l.product_id, 'l' || l.id) key,
+       select l.*, x.url, sh.name shop_name, coalesce('p' || l.product_id, 'l' || l.id) key,
          l.was - l.price claimed,
          case when l.days_tracked >= 7 then greatest(l.med30 - l.price, 0) end real,
          (l.days_tracked >= 7 and l.reg_min30 is not null and l.was >= l.reg_min30 * 1.1 and l.price >= l.reg_min30 * 0.97) suspect
-       from site_listing l where ${where.join(" and ")}
+       from site_listing l join listings x on x.id = l.id join shops sh on sh.id = l.shop_id where ${where.join(" and ")}
      )
      select ${ITEM_COLS}, d.id listing_id, d.shop_name, d.price, d.was, d.claimed, d.real, d.suspect, d.url,
        count(*) over() total, (select max(days_tracked) from site_listing) max_days
@@ -286,9 +286,10 @@ export const getItem = cache(async (key: string): Promise<ItemDetail | null> => 
   const [itemRows, offerRows, histRows] = await tx([
     [`select ${ITEM_COLS} from site_item i join shops s on s.slug = i.best_shop where i.key = $1`, [key]],
     [
-      `select l.id, l.shop_slug, l.shop_name, l.url, l.price, l.was, l.in_stock, l.free_shipping, l.seller_status,
+      `select l.id, l.shop_slug, sh.name shop_name, x.url, l.price, l.was, l.in_stock, l.free_shipping, l.seller_status,
               l.first_day, l.price_day, d.inside_dhaka, d.outside_dhaka, d.free_over, d.cod, d.cod_fee, d.verified
-       from site_listing l left join shop_delivery d on d.shop_id = l.shop_id
+       from site_listing l join listings x on x.id = l.id join shops sh on sh.id = l.shop_id
+       left join shop_delivery d on d.shop_id = l.shop_id
        where ${byProduct ? "l.product_id" : "l.id"} = $1 order by l.price`,
       [id],
     ],
