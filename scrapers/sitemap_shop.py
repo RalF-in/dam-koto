@@ -92,7 +92,14 @@ class SitemapShop:
         return rec
 
 
-def save_on_offer(text, price):
-    """Techland: 'Save ৳370 on this offer' means list price = price + 370."""
-    m = re.search(r"Save\s*৳\s*([\d,]+)\s*on this offer", text)
-    return price + to_taka(m.group(1)) if m else None
+def regular_after(pattern, price_group=1, regular_group=2):
+    """Build a list-price reader from a regex over the page text. The regex must capture the selling price (which has
+    to equal the JSON-LD price, so a related product's numbers are ignored) and the struck-through list price."""
+    rx = re.compile(pattern)
+
+    def read(text, price):
+        for m in rx.finditer(text):
+            if to_taka(m.group(price_group)) == price:
+                return to_taka(m.group(regular_group))
+        return None
+    return read

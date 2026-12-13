@@ -200,7 +200,7 @@ def test_woo_brand_guess_and_new_category_shops():
 
 TL = """<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Ocypus Gamma A40 CPU Cooler","sku":"A40",
 "brand":{"@type":"Brand","name":"Ocypus"},"image":["https://i/1.jpg"],"description":"Cooler","offers":{"@type":"Offer","price":1830,"priceCurrency":"BDT",
-"availability":"https://schema.org/InStock"}}</script><body>Campaign : Year End Winter Sale Save \u09f3370 on this offer ... \u09f31,830 \u09f32,200</body>"""
+"availability":"https://schema.org/InStock"}}</script><body>Campaign Discount Price \u09f31,830 \u09f32,200 + Available Payment Method</body>"""
 
 
 def test_sitemap_shop_jsonld_and_save_line():
@@ -208,4 +208,6 @@ def test_sitemap_shop_jsonld_and_save_line():
     r = techland.parse("https://www.techlandbd.com/x", TL)
     assert (r["category"], r["brand"], r["sale_price"], r["regular_price"], r["in_stock"]) == ("electronics", "Ocypus", 1830, 2200, True)
     r = ultratech.parse("https://www.ultratech.com.bd/x", TL)
-    assert (r["sale_price"], r["regular_price"]) == (1830, 1830)       # no verified list-price rule: no sale shown
+    assert (r["sale_price"], r["regular_price"]) == (1830, 1830)       # its own pattern ("1,830৳ 2,200৳ Ex Tax") is absent here
+    r = ultratech.parse("https://www.ultratech.com.bd/x", TL.replace("Discount Price \u09f31,830 \u09f32,200", "Write a review 1,830\u09f3 2,200\u09f3 Ex Tax: 1,830\u09f3"))
+    assert (r["sale_price"], r["regular_price"]) == (1830, 2200)
