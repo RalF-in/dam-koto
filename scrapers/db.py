@@ -17,6 +17,10 @@ SHOPS = {
     "lereve": ("Le Reve", "https://www.lerevecraze.com"),
     "dorjibari": ("Dorjibari", "https://dorjibari.com.bd"),
     "lottobd": ("Lotto", "https://www.lottobd.com"),
+    "diamu": ("Diamu", "https://diamu.com.bd"),
+    "smartbd": ("Smart Technologies", "https://smartbd.com"),
+    "otobi": ("Otobi", "https://otobi.com"),
+    "bigbasket": ("Big Basket BD", "https://bigbasket.com.bd"),
 }
 
 
