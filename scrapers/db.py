@@ -21,6 +21,10 @@ SHOPS = {
     "smartbd": ("Smart Technologies", "https://smartbd.com"),
     "otobi": ("Otobi", "https://otobi.com"),
     "bigbasket": ("Big Basket BD", "https://bigbasket.com.bd"),
+    "techland": ("Techland", "https://www.techlandbd.com"),
+    "applegadgets": ("Apple Gadgets", "https://www.applegadgetsbd.com"),
+    "ultratech": ("Ultra Technology", "https://www.ultratech.com.bd"),
+    "binarylogic": ("Binary Logic", "https://www.binarylogic.com.bd"),
 }
 
 
@@ -29,6 +33,15 @@ def connect():
 
 
 def migrate(conn):
+    # Matrix crawl jobs start together; one at a time applies the migrations, the rest wait for the lock.
+    conn.execute("select pg_advisory_lock(727001)")
+    try:
+        _migrate(conn)
+    finally:
+        conn.execute("select pg_advisory_unlock(727001)")
+
+
+def _migrate(conn):
     conn.execute("create table if not exists schema_migrations (name text primary key, applied_at timestamptz default now())")
     done = {r[0] for r in conn.execute("select name from schema_migrations")}
     for path in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "db", "migrations", "*.sql"))):
