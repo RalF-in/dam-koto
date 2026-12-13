@@ -43,6 +43,10 @@ def shop_id(conn, slug):
     return conn.execute("select id from shops where slug=%s", (slug,)).fetchone()[0]
 
 
+# Only attributes the site or a planned feature (ingredient check) can use. Descriptions and raw payloads are not kept.
+KEEP_ATTRS = {"free_shipping", "shipping_fee", "ingredients", "size", "weight"}
+
+
 def save(conn, sid, rec):
     """Upsert the listing and add a price snapshot only if price, sale price or stock changed since the last one.
     (last_seen says the listing was still there; the site fills the unchanged days in. Keeps the free database small.)
@@ -56,7 +60,7 @@ def save(conn, sid, rec):
              description_excerpt=excluded.description_excerpt,attributes=excluded.attributes,last_seen=now()
            returning id""",
         (sid, rec["url"], rec["sku"], rec["title"], rec["brand"], cat, rec["category_path"], rec["image_url"],
-         rec["description_excerpt"], Jsonb(rec["attributes"]), None),
+         None, Jsonb({k: v for k, v in rec["attributes"].items() if k in KEEP_ATTRS}), None),
     ).fetchone()
     conn.execute(
         """insert into price_snapshots(listing_id,regular_price,sale_price,in_stock)
