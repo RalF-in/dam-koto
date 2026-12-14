@@ -1,0 +1,12 @@
+name: Refresh site views
+on:
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/refresh_site.sql
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
