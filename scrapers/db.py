@@ -1,5 +1,5 @@
 """Postgres access: apply migrations, upsert listings, append price snapshots."""
-import os, json, glob
+import os, re, json, glob
 import psycopg
 from psycopg.types.json import Jsonb
 
@@ -80,11 +80,31 @@ def shop_id(conn, slug):
 KEEP_ATTRS = {"free_shipping", "shipping_fee", "ingredients", "size", "weight"}
 
 
+_CLEANERS = re.compile(r"(cleaner|\bwash\b|brightener|hexin|flush)", re.I)
+_FASHION_WATCH = re.compile(r"(analog|quartz|chronograph)|^(casio|titan|sonata|fastrack|timex|citizen|seiko|fossil|skmei|curren|naviforce|olevs|poedagar|g-shock|tommy|guess|daniel wellington)", re.I)
+_NOT_FASHION_WATCH = re.compile(r"(smart|amoled|bluetooth|\bgps\b|fitness|apple|galaxy|strap only|watch (strap|band|case|charger|cable|glass|box))", re.I)
+
+
+def reclass(rec):
+    """Category slug for a record. Electronics shops (Minister, Apple Gadgets) also sell cleaners, cookware and fashion
+    watches: send those to their proper existing category (same rules as migration 014)."""
+    cat, title = rec.get("category", "cosmetics"), rec.get("title") or ""
+    if cat == "electronics":
+        if "ministerbd.com" in (rec.get("url") or ""):
+            if _CLEANERS.search(title):
+                return "grocery"
+            if re.search(r"fry pan", title, re.I):
+                return "home"
+        if re.search(r"\bwatch\b", title, re.I) and _FASHION_WATCH.search(title) and not _NOT_FASHION_WATCH.search(title):
+            return "clothing"
+    return cat
+
+
 def save(conn, sid, rec):
     """Upsert the listing and add a price snapshot only if price, sale price or stock changed since the last one.
     (last_seen says the listing was still there; the site fills the unchanged days in. Keeps the free database small.)
     The raw payload is not kept: nothing reads it and it was most of the database. Returns listing id."""
-    cat = conn.execute("select id from categories where slug=%s", (rec.get("category", "cosmetics"),)).fetchone()[0]
+    cat = conn.execute("select id from categories where slug=%s", (reclass(rec),)).fetchone()[0]
     row = conn.execute(
         """insert into listings (shop_id,url,sku,title,brand,category_id,shop_category_path,image_url,description_excerpt,attributes,raw)
            values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
