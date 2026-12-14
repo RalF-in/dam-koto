@@ -21,6 +21,8 @@ SHOPS = {
     "smartbd": ("Smart Technologies", "https://smartbd.com"),
     "otobi": ("Otobi", "https://otobi.com"),
     "bigbasket": ("Big Basket BD", "https://bigbasket.com.bd"),
+    "organiconline": ("Organic Online BD", "https://organiconline.com.bd"),
+    "organicfarmingbd": ("Organic Farming BD", "https://organicfarmingbd.com"),
     "techland": ("Techland", "https://www.techlandbd.com"),
     "applegadgets": ("Apple Gadgets", "https://www.applegadgetsbd.com"),
     "ultratech": ("Ultra Technology", "https://www.ultratech.com.bd"),

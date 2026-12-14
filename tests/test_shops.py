@@ -261,3 +261,15 @@ def test_ryans_special_and_regular_price():
 <body>Special Price Tk 5,900 &nbsp; Save Extra Tk 50 on online order Regular Price Tk 6,400 &nbsp; EMI TK 534</body>"""
     r = ryans.parse("https://www.ryans.com/x", page)
     assert (r["brand"], r["sale_price"], r["regular_price"]) == ("Apple", 5900, 6400)
+
+
+def test_organicfarming_drops_test_products_and_reads_taka():
+    import organicfarmingbd, pytest
+    def p(name, price):
+        return json.dumps({"id": 1, "name": name, "permalink": "https://organicfarmingbd.com/p/" + str(price), "type": "simple",
+                           "prices": {"price": str(price), "regular_price": str(price), "currency_minor_unit": 2},
+                           "categories": [{"name": "Rice"}], "images": [], "is_in_stock": True})
+    rec = organicfarmingbd.parse("https://organicfarmingbd.com/p/1", p("Kalijira Rice (1kg)", 18000))
+    assert rec["sale_price"] == 180 and rec["category"] == "grocery"
+    with pytest.raises(ValueError):
+        organicfarmingbd.parse("https://organicfarmingbd.com/p/2", p("OFBD Payment Gateway Test Product", 1000))
