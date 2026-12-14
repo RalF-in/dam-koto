@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getLang } from "@/lib/lang";
 import { dict, digits } from "@/lib/i18n";
 import { TYPES, groupOf, typesIn } from "@/lib/categories";
-import { filtersFrom, getFacets, getTypeCounts, searchItems } from "@/lib/data";
+import { filtersFrom, soldFrom, getFacets, getTypeCounts, searchItems } from "@/lib/data";
 import ResultList from "@/components/ResultList";
 import Pager from "@/components/Pager";
 import CatChips from "@/components/CatChips";
@@ -30,7 +30,7 @@ export default async function Category({ params, searchParams }: { params: Promi
   const type = rawType && TYPES[rawType]?.group === slug ? rawType : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
   const f = filtersFrom(sp);
-  const st: ListState = { ...f, sort: f.sort ?? "price", multi: sp.multi === "1", type };
+  const st: ListState = { ...f, sort: f.sort ?? "price", ...soldFrom(sp), type };
   const args = { ...st, group: g ? slug : undefined };
   const limit = 24;
   const [res, counts, facets] = await Promise.all([searchItems({ ...args, page, limit }), getTypeCounts(), getFacets(args)]);

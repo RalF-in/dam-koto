@@ -12,6 +12,7 @@ import Morph from "@/components/Morph";
 import Compare from "@/components/Compare";
 import PhotoZoom from "@/components/PhotoZoom";
 import HistoryChart from "@/components/HistoryChart";
+import ReportBox from "@/components/ReportBox";
 import BudgetBox from "@/components/BudgetBox";
 import SaveButton from "@/components/SaveButton";
 
@@ -111,6 +112,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           : t.sellerUnstated}{" "}
         {d.checkedAt && t.checked(fmtDate(d.checkedAt, lang))}
       </p>
+      <ReportBox lang={lang} shops={offers.map((o) => ({ listingId: o.listingId, shopName: o.shopName }))} />
 
       {(similar.length > 0 || budget || !["skincare", "other", "personal", "men", "baby"].includes(item.ptype)) && (<>
       <div className="head reveal" id="similar">

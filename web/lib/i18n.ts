@@ -166,6 +166,20 @@ const en = {
   buyAt: (s: string) => `Go to ${s}`,
   perU: (u: string) => `Per ${u}`,
   shopsN: (n: string) => `${n} shops`,
+  whereSold: "Where it's sold",
+  anyShops: "Any",
+  onlyOne: "Only at one shop",
+  reportOpen: "Wrong price or info? Tell us",
+  reportShop: "Which shop?",
+  reportWhat: "What's wrong?",
+  rPrice: "Price is wrong",
+  rStock: "Stock is wrong",
+  rProduct: "Wrong product or photo",
+  rOther: "Something else",
+  reportNote: "Anything to add? (optional)",
+  reportSend: "Send report",
+  reportThanks: "Thanks. A bot re-checks this shop's page within a few hours and fixes the price if it changed.",
+  reportFail: "Could not send. Please try again.",
 };
 
 export type Dict = typeof en;
@@ -323,6 +337,20 @@ const bn: Dict = {
   buyAt: (s) => `${s}-এ যান`,
   perU: (u) => `প্রতি ${u}`,
   shopsN: (n) => `${n}টি দোকান`,
+  whereSold: "কোথায় পাওয়া যায়",
+  anyShops: "যেকোনো",
+  onlyOne: "শুধু একটি দোকানে",
+  reportOpen: "দাম বা তথ্য ভুল? আমাদের জানান",
+  reportShop: "কোন দোকান?",
+  reportWhat: "কী ভুল?",
+  rPrice: "দাম ভুল",
+  rStock: "স্টকের তথ্য ভুল",
+  rProduct: "ভুল পণ্য বা ছবি",
+  rOther: "অন্য কিছু",
+  reportNote: "আর কিছু বলবেন? (ঐচ্ছিক)",
+  reportSend: "রিপোর্ট পাঠান",
+  reportThanks: "ধন্যবাদ। কয়েক ঘণ্টার মধ্যে একটি বট দোকানের পেজ আবার দেখবে, দাম বদলালে ঠিক করে দেবে।",
+  reportFail: "পাঠানো যায়নি। আবার চেষ্টা করুন।",
 };
 
 export const DICTS: Record<Lang, Dict> = { en, bn };

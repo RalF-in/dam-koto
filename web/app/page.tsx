@@ -24,7 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
     <main>
       <section className="intro">
         <h1>{t.h1}</h1>
-        <Suspense><SearchBox lang={lang} /></Suspense>
+        <Suspense><SearchBox lang={lang} seed={Math.random()} /></Suspense>
       </section>
 
       {!query && (

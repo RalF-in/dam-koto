@@ -4,7 +4,23 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Pic from "./Pic";
 import { dict, digits, tk, type Lang } from "@/lib/i18n";
 
-const TRIES = ["sunscrin", "ফেসওয়াশ", "lipstik"];
+// misspelled or Bangla queries the search understands (each is in lib/search.ts SYNONYMS); three are shown, shuffled per page load
+const TRIES = [
+  "sunscrin", "ফেসওয়াশ", "lipstik", "shampu", "siram", "perfum", "kajol", "losion", "deodrant", "moistarizer",
+  "foundesion", "feswash", "শ্যাম্পু", "লিপস্টিক", "সানস্ক্রিন", "সিরাম", "পারফিউম", "ভ্যাসলিন", "নিভিয়া", "চুলের তেল",
+];
+
+/** Three hints picked by a seeded shuffle, so the server and the browser render the same three. */
+export function pickTries(seed: number, n = 3): string[] {
+  let x = (Math.floor(seed * 2 ** 31) | 0) || 1;
+  const rnd = () => ((x = (Math.imul(x ^ (x >>> 15), 2246822519) + 1013904223) | 0) >>> 0) / 2 ** 32;
+  const a = [...TRIES];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
+}
 const TRIES_FOR_MS = 3 * 60 * 1000;
 type Sug = { key: string; name: string; brand: string | null; image: string | null; price: number; shop: string; shops: number; href: string };
 
@@ -12,7 +28,7 @@ type Sug = { key: string; name: string; brand: string | null; image: string | nu
  * Search as you type. Results under the box are rendered on the server (?q= kept in step);
  * the dropdown shows the top matches with photo and best price, and works with arrow keys.
  */
-export default function SearchBox({ lang, tries = true }: { lang: Lang; tries?: boolean }) {
+export default function SearchBox({ lang, tries = true, seed = 0 }: { lang: Lang; tries?: boolean; seed?: number }) {
   const t = dict(lang);
   const router = useRouter();
   const path = usePathname();
@@ -167,7 +183,7 @@ export default function SearchBox({ lang, tries = true }: { lang: Lang; tries?: 
       {tries && (
         <div className={`tries${triesGone ? " gone" : ""}`}>
           <span>{t.try}</span>
-          {TRIES.map((s) => (
+          {pickTries(seed).map((s) => (
             <button key={s} className="chip lift" type="button" onClick={() => demo(s)}>“{s}”</button>
           ))}
           <button className="triesx" type="button" aria-label={t.hideTip} onClick={hideTries}>
