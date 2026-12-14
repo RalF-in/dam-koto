@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getLang } from "@/lib/lang";
 import { dict, digits } from "@/lib/i18n";
-import { filtersFrom, getFacets, searchItems } from "@/lib/data";
+import { filtersFrom, soldFrom, getFacets, searchItems } from "@/lib/data";
 import SearchBox from "@/components/SearchBox";
 import ResultList from "@/components/ResultList";
 import Pager from "@/components/Pager";
@@ -23,13 +23,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const q = String(sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page) || 1);
   const f = filtersFrom(sp);
-  const st: ListState = { ...f, sort: f.sort ?? "relevance", multi: sp.multi === "1", q };
+  const st: ListState = { ...f, sort: f.sort ?? "relevance", ...soldFrom(sp), q };
   const limit = 24;
   const [res, facets] = await Promise.all([searchItems({ ...st, page, limit }), getFacets(st)]);
   return (
     <main>
       <section className="intro">
-        <Suspense><SearchBox lang={lang} tries={!q} /></Suspense>
+        <Suspense><SearchBox lang={lang} tries={!q} seed={Math.random()} /></Suspense>
       </section>
       <section id="list" aria-labelledby="rtitle">
         <div className="head" style={{ paddingTop: "var(--space-xl)" }}>

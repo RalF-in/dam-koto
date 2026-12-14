@@ -1,0 +1,21 @@
+name: Re-check reported prices
+# Visitors report a wrong price or wrong info on the site (/api/report -> table reports).
+# Every 6 hours this re-fetches each reported shop page, saves the fresh price and closes the report.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 */6 * * *"   # 06:30, 12:30, 18:30, 00:30 Dhaka time
+concurrency: { group: recheck, cancel-in-progress: false }
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests "psycopg[binary]"
+      - run: python scrapers/recheck.py
+        env:
+          PYTHONPATH: scrapers
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
