@@ -74,4 +74,6 @@ with ThreadPoolExecutor(max_workers=a.workers) as pool:
 print(f"SUMMARY shop={a.shop} ok={ok} fail={bad} remaining={len(todo) - ok - bad}")
 n = conn.execute("select count(*) from listings where shop_id=%s", (sid,)).fetchone()[0]
 print(f"listings in db for {a.shop}: {n}")
-sys.exit(0 if ok or not todo else 1)
+# Red only for a real outage: nothing could be fetched AND most of the shop is not already fresh.
+# (A few permanently dead pages, e.g. out-of-stock items without a price, must not turn the nightly run red.)
+sys.exit(0 if ok or not todo or len(done) * 2 >= len(urls) else 1)
