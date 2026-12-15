@@ -231,3 +231,9 @@ h1,h2,h3{font-weight:600}
   .result a{grid-template-columns:var(--thumb) minmax(0,1fr);grid-template-rows:auto auto}
   .result .pprice{grid-column:2;justify-items:start;text-align:left}
 }
+
+/* Dark mode photos: shop photos mostly have white backgrounds, which glare as bright squares on the dark page.
+   Sit them on a dimmed paper card with a soft vignette instead (multiply turns the white into the card colour). */
+:root[data-theme=dark] .pic.has-img{background:radial-gradient(130% 110% at 50% 38%,#DCD2C1 0,#C9BEAB 62%,#AB9F8C 100%);box-shadow:inset 0 0 0 1px rgb(0 0 0 / .4),inset 0 0 22px rgb(30 22 10 / .28)}
+:root[data-theme=dark] .pic.has-img img{background:transparent;filter:saturate(.95)}
+:root[data-theme=dark] .lb-stage img{background:#DCD2C1}

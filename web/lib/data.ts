@@ -81,7 +81,8 @@ export type SearchArgs = Filters & {
   q?: string;
   group?: string;
   type?: string;
-  multi?: boolean;
+  multi?: boolean; // sold by more than one shop
+  only?: boolean; // sold by exactly one shop (with a shop filter: only at that shop)
   sort?: Sort;
   page?: number;
   limit?: number;
@@ -100,6 +101,7 @@ function build(a: SearchArgs, omit?: "shops" | "brand"): Built {
   if (a.type) where.push(`i.ptype = ${p(a.type)}`);
   else if (a.group) where.push(`i.ptype = any(${p(typesIn(a.group))})`);
   if (a.multi) where.push("i.shop_count > 1");
+  else if (a.only) where.push("i.shop_count = 1");
   const shopF = a.shops?.length && omit !== "shops";
   if (shopF) where.push(`i.shops && ${p(a.shops)}::text[]`);
   if (a.brand && omit !== "brand") where.push(`i.brand_key = ${p(a.brand)}`);
@@ -195,6 +197,12 @@ export function filtersFrom(sp: SP): Filters & { sort?: Sort } {
     stock: one("stock") === "1",
     sort: sort && SORTS.includes(sort) ? sort : undefined,
   };
+}
+
+/** "Where it's sold": more than one shop (multi=1 or sold=multi) or only one shop (only=1 or sold=only). */
+export function soldFrom(sp: SP): { multi: boolean; only: boolean } {
+  const multi = sp.multi === "1" || sp.sold === "multi";
+  return { multi, only: !multi && (sp.only === "1" || sp.sold === "only") };
 }
 
 /** "Dropped today": biggest drops since the previous check; falls back to the biggest discounts. */

@@ -4,7 +4,7 @@ import { dict, digits, tk, type Lang } from "@/lib/i18n";
 import type { Facets, Filters, Sort } from "@/lib/data";
 import AutoSubmit from "./AutoSubmit";
 
-export type ListState = Filters & { sort: Sort; multi: boolean; q?: string; type?: string };
+export type ListState = Filters & { sort: Sort; multi: boolean; only?: boolean; q?: string; type?: string };
 
 /** Builds a list URL from state plus changes; filters always reset to page 1. */
 export function listHref(path: string, st: ListState, change: Partial<ListState> & { page?: number } = {}, defaultSort: Sort = "price") {
@@ -20,6 +20,7 @@ export function listHref(path: string, st: ListState, change: Partial<ListState>
   if (s.sale) u.set("sale", "1");
   if (s.stock) u.set("stock", "1");
   if (s.multi) u.set("multi", "1");
+  else if (s.only) u.set("only", "1");
   if (change.page && change.page > 1) u.set("page", String(change.page));
   return `${path}${u.size ? "?" + u : ""}`;
 }
@@ -46,6 +47,7 @@ export default function FilterPanel({ lang, path, st, facets, withRelevance, def
     ...(st.sale ? [[t.onSale, href({ sale: false })] as [string, string]] : []),
     ...(st.stock ? [[t.inStock, href({ stock: false })] as [string, string]] : []),
     ...(st.multi ? [[t.multi, href({ multi: false })] as [string, string]] : []),
+    ...(st.only ? [[t.onlyOne, href({ only: false })] as [string, string]] : []),
   ];
   const active = chips.length;
   const hidden = (
@@ -99,7 +101,14 @@ export default function FilterPanel({ lang, path, st, facets, withRelevance, def
             <fieldset className="fchecks">
               <label className="check"><input type="checkbox" name="sale" value="1" defaultChecked={st.sale} /><span>{t.onSale}</span></label>
               <label className="check"><input type="checkbox" name="stock" value="1" defaultChecked={st.stock} /><span>{t.inStock}</span></label>
-              <label className="check"><input type="checkbox" name="multi" value="1" defaultChecked={st.multi} /><span>{t.multi}</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>{t.whereSold}</legend>
+              <div className="fchecks">
+                <label className="check"><input type="radio" name="sold" value="" defaultChecked={!st.multi && !st.only} /><span>{t.anyShops}</span></label>
+                <label className="check"><input type="radio" name="sold" value="multi" defaultChecked={st.multi} /><span>{t.multi}</span></label>
+                <label className="check"><input type="radio" name="sold" value="only" defaultChecked={st.only} /><span>{t.onlyOne}</span></label>
+              </div>
             </fieldset>
             <div className="factions">
               <button className="chip lift primary" type="submit">{t.apply}</button>
@@ -116,6 +125,7 @@ export default function FilterPanel({ lang, path, st, facets, withRelevance, def
           {st.sale && <input type="hidden" name="sale" value="1" />}
           {st.stock && <input type="hidden" name="stock" value="1" />}
           {st.multi && <input type="hidden" name="multi" value="1" />}
+          {st.only && <input type="hidden" name="only" value="1" />}
           <label>
             <span className="sr">{t.sort}</span>
             <select name="sort" defaultValue={st.sort} aria-label={t.sort}>

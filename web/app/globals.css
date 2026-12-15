@@ -467,3 +467,17 @@ html[lang=bn] .head h1{font-family:"Tiro Bangla",var(--font-serif);letter-spacin
 .dealbar .dl b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dealbar .dt{font-family:var(--font-figure);font-size:1.25rem;font-weight:700}
 .dealbar .chip.primary{min-height:44px;white-space:nowrap}
+
+/* ---- report a wrong price (components/ReportBox.tsx) and radio choices ---- */
+.check input[type=radio]{border-radius:50%}
+.report{margin:var(--space-sm) 0 var(--space-lg)}
+.report>summary{list-style:none;display:inline-flex;cursor:pointer}
+.report>summary::-webkit-details-marker{display:none}
+.report>.note{margin-top:var(--space-sm);max-width:52ch}
+.rform{margin-top:var(--space-sm);max-width:420px;padding:var(--space-md);display:grid;gap:var(--space-md);border:1px solid var(--color-edge);border-radius:22px}
+.rform fieldset{border:0;margin:0;padding:0;display:grid;gap:var(--space-xs)}
+.rform legend,.rform label>span{display:block;font-size:.8125rem;color:var(--color-muted);margin-bottom:var(--space-2xs)}
+.rform .check{min-height:36px}
+.rform .check>span{font-size:1rem;color:var(--color-ink);margin:0}
+.rform select,.rform input[name=note]{min-height:44px;width:100%;border-radius:999px;border:1px solid var(--color-edge);background:var(--color-glass-hi);box-shadow:var(--raise-sm);padding:0 var(--space-md);color:var(--color-ink);font:inherit}
+.rform .factions{position:static;background:none;padding:0;align-items:center;gap:var(--space-sm)}
