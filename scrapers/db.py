@@ -111,15 +111,24 @@ def category_id(conn, slug):
     return _CAT_IDS[slug]
 
 
+# First-party brand storefronts selling their own brand.
+OFFICIAL_BRAND_SHOPS = {"yellow", "kaykraft", "lereve", "dorjibari", "lottobd", "hatil", "otobi", "akhtar", "ministerbd"}
+
+
+def seller_status_for(rec):
+    return rec.get("seller_status") or ("authorized" if rec.get("shop") in OFFICIAL_BRAND_SHOPS else None)
+
+
 # Upsert the listing and, in the same statement, add a price snapshot only if price, sale price or stock changed
 # since the last one. One round trip per product instead of three.
 SAVE_SQL = """
 with l as (
-  insert into listings (shop_id,url,sku,title,brand,category_id,shop_category_path,image_url,description_excerpt,attributes,raw)
-  values (%(shop)s,%(url)s,%(sku)s,%(title)s,%(brand)s,%(cat)s,%(path)s,%(img)s,null,%(attrs)s,null)
+  insert into listings (shop_id,url,sku,title,brand,category_id,shop_category_path,image_url,description_excerpt,attributes,raw,seller_status)
+  values (%(shop)s,%(url)s,%(sku)s,%(title)s,%(brand)s,%(cat)s,%(path)s,%(img)s,null,%(attrs)s,null,%(seller_status)s)
   on conflict (url) do update set sku=excluded.sku,title=excluded.title,brand=excluded.brand,
     shop_category_path=excluded.shop_category_path,image_url=excluded.image_url,
-    description_excerpt=excluded.description_excerpt,attributes=excluded.attributes,last_seen=now()
+    description_excerpt=excluded.description_excerpt,attributes=excluded.attributes,
+    seller_status=coalesce(excluded.seller_status, listings.seller_status),last_seen=now()
   returning id
 ), snap as (
   insert into price_snapshots(listing_id,regular_price,sale_price,in_stock)
@@ -137,6 +146,7 @@ def _params(conn, sid, rec):
     return {"shop": sid, "url": rec["url"], "sku": rec["sku"], "title": rec["title"], "brand": rec["brand"],
             "cat": category_id(conn, reclass(rec)), "path": rec["category_path"], "img": rec["image_url"],
             "attrs": Jsonb({k: v for k, v in rec["attributes"].items() if k in KEEP_ATTRS}),
+            "seller_status": seller_status_for(rec),
             "r": rec["regular_price"], "s": rec["sale_price"], "i": rec["in_stock"]}
 
 

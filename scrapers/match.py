@@ -267,7 +267,7 @@ def main(argv):
     if len(args) >= 2:
         pairs = [(args[0], args[1])]
     else:   # every compatible pair of shops that has listings, oldest shop first so new shops join existing products
-        slugs = [r[0] for r in conn.execute("select s.slug from shops s where exists (select 1 from listings l where l.shop_id=s.id) order by s.id")]
+        slugs = [r[0] for r in conn.execute("select s.slug from shops s where s.active and exists (select 1 from listings l where l.shop_id=s.id) order by s.id")]
         slugs = [s for s in slugs if load(conn, s)]
         every = [(a, b) for i, a in enumerate(slugs) for b in slugs[i + 1:]]
         pairs = [p for p in every if compatible(conn, *p)]

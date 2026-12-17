@@ -61,3 +61,28 @@ def test_match_compat_and_helpers():
     assert not match.same_size({"size_value": 50, "size_unit": "ml"}, {"size_value": 50, "size_unit": "g"})
     assert match.same_size({"size_value": 100, "size_unit": "ml"}, {"size_value": 101, "size_unit": "ml"})
     assert not match.same_size({"size_value": 100, "size_unit": "ml"}, {"size_value": 105, "size_unit": "ml"})
+
+
+def test_sitemap_shop_rejects_non_bdt_currency():
+    import pytest
+    from sitemap_shop import SitemapShop
+    shop = SitemapShop("testshop", "https://example.com", ["https://example.com/sitemap.xml"])
+    inr_page = '<script type="application/ld+json">{"@type":"Product","name":"Saree","offers":{"price":3690,"priceCurrency":"INR"}}</script>'
+    with pytest.raises(ValueError, match="non-BDT"):
+        shop.parse("https://example.com/p/1", inr_page)
+    og_usd = '<meta property="og:title" content="Item" /><meta property="product:price:amount" content="50" /><meta property="product:price:currency" content="USD" />'
+    with pytest.raises(ValueError, match="non-BDT"):
+        shop.parse("https://example.com/p/2", og_usd)
+    bdt_page = '<script type="application/ld+json">{"@type":"Product","name":"Saree","offers":{"price":3690,"priceCurrency":"BDT"}}</script>'
+    assert shop.parse("https://example.com/p/3", bdt_page)["sale_price"] == 3690
+    no_cur = '<script type="application/ld+json">{"@type":"Product","name":"Saree","offers":{"price":3690}}</script>'
+    assert shop.parse("https://example.com/p/4", no_cur)["sale_price"] == 3690
+
+
+def test_seller_status_defaults():
+    import db
+    assert db.seller_status_for({"shop": "hatil"}) == "authorized"
+    assert db.seller_status_for({"shop": "yellow"}) == "authorized"
+    assert db.seller_status_for({"shop": "casio"}) is None
+    assert db.seller_status_for({"shop": "shajgoj"}) is None
+    assert db.seller_status_for({"shop": "shajgoj", "seller_status": "importer"}) == "importer"

@@ -18,6 +18,9 @@ export const GROUPS = [
 
 export type GroupSlug = (typeof GROUPS)[number]["slug"];
 
+/** Category groups shown in navigation and filters (hides empty categories like Books until a shop is added). */
+export const ACTIVE_GROUPS = GROUPS.filter((g) => g.slug !== "books");
+
 export const TYPES: Record<string, { group: GroupSlug; en: string; bn: string }> = {
   cleanser: { group: "skincare", en: "Face wash & cleansers", bn: "ফেসওয়াশ ও ক্লিনজার" },
   toner: { group: "skincare", en: "Toners & essences", bn: "টোনার ও এসেন্স" },

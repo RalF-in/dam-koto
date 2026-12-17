@@ -65,7 +65,9 @@ class SitemapShop:
         if not meta.get("og:title") or not to_taka(price):
             return None
         return {"name": meta["og:title"], "image": meta.get("og:image"), "description": meta.get("og:description"), "brand": meta.get("product:brand"),
-                "offers": {"price": price, "availability": meta.get("product:availability") or meta.get("og:availability") or ""}}
+                "offers": {"price": price,
+                           "priceCurrency": meta.get("product:price:currency") or meta.get("og:price:currency") or "",
+                           "availability": meta.get("product:availability") or meta.get("og:availability") or ""}}
 
     def parse(self, url, page):
         blocks = jsonld_blocks(page)
@@ -75,6 +77,9 @@ class SitemapShop:
         if not prod:
             raise ValueError("no Product JSON-LD")
         o = _offer(prod)
+        cur = o.get("priceCurrency")
+        if isinstance(cur, str) and cur.strip() and cur.strip().upper() != "BDT":
+            raise ValueError(f"non-BDT currency: {cur.strip()}")
         price = _price(o)
         if not price:
             raise ValueError("no price")
