@@ -15,7 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno","yellow","bata","kaykraft","lereve","dorjibari","lottobd","diamu","smartbd","otobi","bigbasket","techland","applegadgets","ultratech","binarylogic","startech","koreanmartbd","dazzle","akhtar","casio","watchshop","hatil","transcom","ministerbd","ryans","gulbhahar","nymistore","organiconline","organicfarmingbd"]') }}
+        # techland is left out: Cloudflare blocks its sitemap (403) and we don't evade bot protection. Run it by hand with shops=["techland"].
+        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno","yellow","bata","kaykraft","lereve","dorjibari","lottobd","diamu","smartbd","otobi","bigbasket","applegadgets","ultratech","binarylogic","startech","koreanmartbd","dazzle","akhtar","casio","watchshop","hatil","transcom","ministerbd","ryans","gulbhahar","nymistore","organiconline","organicfarmingbd"]') }}
     concurrency:
       group: crawl-${{ matrix.shop }}
       cancel-in-progress: false
@@ -27,19 +28,30 @@ jobs:
       - run: python scrapers/crawl.py ${{ matrix.shop }} --limit ${{ github.event.inputs.limit || 0 }} --fresh-hours ${{ github.event.inputs.fresh_hours || 20 }} --workers ${{ github.event.inputs.workers || 4 }}
         env:
           PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
   match:
     needs: crawl
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     concurrency: { group: match, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install rapidfuzz "psycopg[binary]"
-      - run: python scrapers/match.py
+      - name: Match products (also refreshes the site views when it finishes)
+        # Own time limit, so a slow match can never cost tonight's site refresh.
+        timeout-minutes: 60
+        run: python scrapers/match.py
         env:
           PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Refresh the site views anyway (the match step failed or ran out of time)
+        if: ${{ failure() }}
+        timeout-minutes: 25
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/refresh_site.sql
+        env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

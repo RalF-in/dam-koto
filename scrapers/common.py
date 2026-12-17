@@ -1,11 +1,19 @@
 """Shared helpers: polite fetching, record shape, price normalisation."""
-import json, re, time
+import json, re, threading, time
 import requests
 
 UA = "DamKotoBot/0.1 (price comparison; contact via github.com/RalF-in/dam-koto)"
 DELAY = 2.0
-_s = requests.Session()
-_s.headers["User-Agent"] = UA
+_local = threading.local()
+
+
+def _session():
+    s = getattr(_local, "session", None)
+    if s is None:
+        s = requests.Session()
+        s.headers["User-Agent"] = UA
+        _local.session = s
+    return s
 
 
 def fetch(url, tries=3):
@@ -13,7 +21,7 @@ def fetch(url, tries=3):
     for attempt in range(tries):
         time.sleep(DELAY)
         try:
-            r = _s.get(url, timeout=30)
+            r = _session().get(url, timeout=30)
             if r.status_code >= 500 and attempt < tries - 1:
                 time.sleep(5 * 3 ** attempt)
                 continue

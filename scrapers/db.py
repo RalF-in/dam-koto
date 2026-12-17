@@ -43,10 +43,12 @@ SHOPS = {
 
 
 def connect():
+    _CAT_IDS.clear()
     return psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 
 
 def migrate(conn):
+    _CAT_IDS.clear()
     # Matrix crawl jobs start together; one at a time applies the migrations, the rest wait for the lock.
     conn.execute("select pg_advisory_lock(727001)")
     try:
@@ -100,36 +102,88 @@ def reclass(rec):
     return cat
 
 
+_CAT_IDS = {}
+
+
+def category_id(conn, slug):
+    if slug not in _CAT_IDS:
+        _CAT_IDS[slug] = conn.execute("select id from categories where slug=%s", (slug,)).fetchone()[0]
+    return _CAT_IDS[slug]
+
+
+# Upsert the listing and, in the same statement, add a price snapshot only if price, sale price or stock changed
+# since the last one. One round trip per product instead of three.
+SAVE_SQL = """
+with l as (
+  insert into listings (shop_id,url,sku,title,brand,category_id,shop_category_path,image_url,description_excerpt,attributes,raw)
+  values (%(shop)s,%(url)s,%(sku)s,%(title)s,%(brand)s,%(cat)s,%(path)s,%(img)s,null,%(attrs)s,null)
+  on conflict (url) do update set sku=excluded.sku,title=excluded.title,brand=excluded.brand,
+    shop_category_path=excluded.shop_category_path,image_url=excluded.image_url,
+    description_excerpt=excluded.description_excerpt,attributes=excluded.attributes,last_seen=now()
+  returning id
+), snap as (
+  insert into price_snapshots(listing_id,regular_price,sale_price,in_stock)
+  select l.id,%(r)s::int,%(s)s::int,%(i)s::boolean from l
+  where not exists (select 1 from (select regular_price,sale_price,in_stock from price_snapshots ps
+                                   where ps.listing_id=l.id order by taken_at desc, id desc limit 1) last
+                    where last.regular_price is not distinct from %(r)s::int
+                      and last.sale_price is not distinct from %(s)s::int
+                      and last.in_stock is not distinct from %(i)s::boolean)
+)
+select id from l"""
+
+
+def _params(conn, sid, rec):
+    return {"shop": sid, "url": rec["url"], "sku": rec["sku"], "title": rec["title"], "brand": rec["brand"],
+            "cat": category_id(conn, reclass(rec)), "path": rec["category_path"], "img": rec["image_url"],
+            "attrs": Jsonb({k: v for k, v in rec["attributes"].items() if k in KEEP_ATTRS}),
+            "r": rec["regular_price"], "s": rec["sale_price"], "i": rec["in_stock"]}
+
+
 def save(conn, sid, rec):
     """Upsert the listing and add a price snapshot only if price, sale price or stock changed since the last one.
     (last_seen says the listing was still there; the site fills the unchanged days in. Keeps the free database small.)
     The raw payload is not kept: nothing reads it and it was most of the database. Returns listing id."""
-    cat = conn.execute("select id from categories where slug=%s", (reclass(rec),)).fetchone()[0]
-    row = conn.execute(
-        """insert into listings (shop_id,url,sku,title,brand,category_id,shop_category_path,image_url,description_excerpt,attributes,raw)
-           values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-           on conflict (url) do update set sku=excluded.sku,title=excluded.title,brand=excluded.brand,
-             shop_category_path=excluded.shop_category_path,image_url=excluded.image_url,
-             description_excerpt=excluded.description_excerpt,attributes=excluded.attributes,last_seen=now()
-           returning id""",
-        (sid, rec["url"], rec["sku"], rec["title"], rec["brand"], cat, rec["category_path"], rec["image_url"],
-         None, Jsonb({k: v for k, v in rec["attributes"].items() if k in KEEP_ATTRS}), None),
-    ).fetchone()
-    conn.execute(
-        """insert into price_snapshots(listing_id,regular_price,sale_price,in_stock)
-           select %(l)s::bigint,%(r)s::int,%(s)s::int,%(i)s::boolean
-           where not exists (select 1 from (select regular_price,sale_price,in_stock from price_snapshots
-                                            where listing_id=%(l)s order by taken_at desc, id desc limit 1) last
-                             where last.regular_price is not distinct from %(r)s::int
-                               and last.sale_price is not distinct from %(s)s::int
-                               and last.in_stock is not distinct from %(i)s::boolean)""",
-        {"l": row[0], "r": rec["regular_price"], "s": rec["sale_price"], "i": rec["in_stock"]})
-    return row[0]
+    return conn.execute(SAVE_SQL, _params(conn, sid, rec)).fetchone()[0]
+
+
+def save_many(conn, sid, recs):
+    """Save a batch in one transaction with pipelined statements (one network wait per batch, not per product).
+    If the batch fails, save one by one so a single bad record cannot lose the rest.
+    Returns a list of (record, error or None)."""
+    if not recs:
+        return []
+    try:
+        params = [_params(conn, sid, r) for r in recs]
+        with conn.transaction(), conn.cursor() as cur:
+            cur.executemany(SAVE_SQL, params)
+        return [(r, None) for r in recs]
+    except Exception:
+        out = []
+        for r in recs:
+            try:
+                save(conn, sid, r)
+                out.append((r, None))
+            except Exception as e:
+                out.append((r, e))
+        return out
 
 
 def fresh_urls(conn, sid, hours=20):
     return {r[0] for r in conn.execute(
         "select url from listings where shop_id=%s and last_seen > now() - %s * interval '1 hour'", (sid, hours))}
+
+
+def shop_urls(conn, sid, fresh_hours=20):
+    """Return (fresh_set, stale_dict) for one shop, where stale_dict maps url -> last_seen."""
+    rows = conn.execute(
+        """select url, last_seen, (%s::float8 > 0 and last_seen > now() - %s::float8 * interval '1 hour') fresh
+           from listings where shop_id=%s""",
+        (fresh_hours, fresh_hours, sid),
+    ).fetchall()
+    fresh = {u for u, _, f in rows if f}
+    stale = {u: ts for u, ts, f in rows if not f}
+    return fresh, stale
 
 
 def refresh_site(conn):
