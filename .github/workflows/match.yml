@@ -4,7 +4,7 @@ on:
 jobs:
   match:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     concurrency: { group: match, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
@@ -12,7 +12,16 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install requests rapidfuzz "psycopg[binary]" pytest
       - run: python -m pytest -q tests
-      - run: python scrapers/match.py
+      - name: Match products (also refreshes the site views when it finishes)
+        timeout-minutes: 60
+        run: python scrapers/match.py
         env:
           PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Refresh the site views anyway (the match step failed or ran out of time)
+        if: ${{ failure() }}
+        timeout-minutes: 25
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/refresh_site.sql
+        env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
