@@ -3,20 +3,20 @@ import Link from "next/link";
 import { getLang } from "@/lib/lang";
 import { dict, digits, tk } from "@/lib/i18n";
 import { getDeals } from "@/lib/data";
-import { GROUPS } from "@/lib/categories";
+import { ACTIVE_GROUPS } from "@/lib/categories";
 import { itemHref } from "@/lib/format";
 import Pic from "@/components/Pic";
 import Morph from "@/components/Morph";
 import Pager from "@/components/Pager";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Real discounts on cosmetics in Dhaka" };
+export const metadata: Metadata = { title: "Real discounts in Bangladesh" };
 
 export default async function Deals({ searchParams }: { searchParams: Promise<{ g?: string; page?: string }> }) {
   const sp = await searchParams;
   const lang = await getLang();
   const t = dict(lang);
-  const group = GROUPS.some((g) => g.slug === sp.g) ? sp.g : undefined;
+  const group = ACTIVE_GROUPS.some((g) => g.slug === sp.g) ? sp.g : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
   const limit = 30;
   const { deals, total, verifiedFrom } = await getDeals({ group, page, limit });
@@ -44,7 +44,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
         </div>
         <nav className="cats" aria-label={t.categories}>
           <Link className="chip lift" href={href({ g: null })} aria-pressed={!group}>{lang === "bn" ? "সব" : "All"}</Link>
-          {GROUPS.map((g) => (
+          {ACTIVE_GROUPS.map((g) => (
             <Link key={g.slug} className="chip lift" href={href({ g: g.slug })} aria-pressed={group === g.slug}>{g[lang]}</Link>
           ))}
         </nav>

@@ -4,7 +4,7 @@ import SavedLink from "./SavedLink";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { dict, digits, LANG_COOKIE, type Lang } from "@/lib/i18n";
-import { GROUPS } from "@/lib/categories";
+import { ACTIVE_GROUPS } from "@/lib/categories";
 import { vt } from "@/lib/vt";
 import Logo, { LogoMark } from "./Logo";
 import { BACKGROUNDS, DEFAULT_BG, readBg, setBg, type BgId } from "./Backdrop";
@@ -120,7 +120,7 @@ export default function Header({ lang }: { lang: Lang }) {
       {/* desktop only: categories and a search box right in the bar */}
       <nav className="desknav" aria-label={t.browse}>
         <Link href="/deals" aria-current={path === "/deals" ? "page" : undefined}>{t.deals}</Link>
-        {GROUPS.map((g) => (
+        {ACTIVE_GROUPS.map((g) => (
           <Link key={g.slug} href={`/c/${g.slug}`} aria-current={path === `/c/${g.slug}` ? "page" : undefined}>{g[lang]}</Link>
         ))}
       </nav>
@@ -149,7 +149,7 @@ export default function Header({ lang }: { lang: Lang }) {
           <div className="catlist">
             <Link className="chip lift" href="/deals">{t.deals}</Link>
             <Link className="chip lift" href="/saved">{t.saved}</Link>
-            {GROUPS.map((g) => (
+            {ACTIVE_GROUPS.map((g) => (
               <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-current={path === `/c/${g.slug}` ? "page" : undefined}>
                 {g[lang]}
               </Link>

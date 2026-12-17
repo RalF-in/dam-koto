@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # techland is left out: Cloudflare blocks its sitemap (403) and we don't evade bot protection. Run it by hand with shops=["techland"].
-        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno","yellow","bata","kaykraft","lereve","dorjibari","lottobd","diamu","smartbd","otobi","bigbasket","applegadgets","ultratech","binarylogic","startech","koreanmartbd","dazzle","akhtar","casio","watchshop","hatil","transcom","ministerbd","ryans","gulbhahar","nymistore","organiconline","organicfarmingbd"]') }}
+        # Left out: techland (Cloudflare 403 on sitemap; we don't evade); gulbhahar and nymistore (Indian INR shops, not BDT).
+        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno","yellow","bata","kaykraft","lereve","dorjibari","lottobd","diamu","smartbd","otobi","bigbasket","applegadgets","ultratech","binarylogic","startech","koreanmartbd","dazzle","akhtar","casio","watchshop","hatil","transcom","ministerbd","ryans","organiconline","organicfarmingbd"]') }}
     concurrency:
       group: crawl-${{ matrix.shop }}
       cancel-in-progress: false
