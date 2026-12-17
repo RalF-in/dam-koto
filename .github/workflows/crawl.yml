@@ -55,3 +55,44 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/refresh_site.sql
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  health:
+    needs: [crawl, match]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "psycopg[binary]"
+      - name: Check DB size, shop freshness, and trim old data
+        run: |
+          python scrapers/ops_check.py \
+            --prune \
+            --crawl-result "${{ needs.crawl.result }}" \
+            --match-result "${{ needs.match.result }}" \
+            --alert-json /tmp/ops.json
+        env:
+          PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Open, update, or close health alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          alerts=$(jq '.alerts | length' /tmp/ops.json)
+          jq -r '.summary_md' /tmp/ops.json > /tmp/ops_body.md
+          gh label create ops-alert --description "Automated nightly health alerts" --color B60205 --force || true
+          open_num=$(gh issue list --label ops-alert --state open --json number --jq '.[0].number // empty')
+          if [ "$alerts" -gt 0 ]; then
+            if [ -n "$open_num" ]; then
+              gh issue comment "$open_num" --body-file /tmp/ops_body.md
+            else
+              gh issue create --label ops-alert --title "Nightly health alert: Dam Koto needs attention" --body-file /tmp/ops_body.md
+            fi
+          elif [ -n "$open_num" ]; then
+            gh issue comment "$open_num" --body "All clear — tonight's crawl, matching, shop freshness, and database size are healthy again. Closing automatically."
+            gh issue close "$open_num"
+          fi

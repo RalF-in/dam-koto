@@ -36,13 +36,22 @@ export async function q<T = Row>(text: string, params: unknown[] = []): Promise<
   return (await neonSql().query(text, params)) as T[];
 }
 
-/** Several statements in one transaction (one HTTP round trip on Neon). Returns each statement's rows. */
+/** Several read-only statements in one transaction (one HTTP round trip on Neon). Returns each statement's rows. */
 export async function tx(stmts: Stmt[]): Promise<Row[][]> {
+  return runTx(stmts, true);
+}
+
+/** Several statements in one read-write transaction (for admin actions). */
+export async function writeTx(stmts: Stmt[]): Promise<Row[][]> {
+  return runTx(stmts, false);
+}
+
+async function runTx(stmts: Stmt[], readOnly: boolean): Promise<Row[][]> {
   const pool = await local();
   if (pool) {
     const c = await pool.connect();
     try {
-      await c.query("begin", []);
+      await c.query(readOnly ? "begin read only" : "begin", []);
       const out: Row[][] = [];
       for (const [t, p] of stmts) out.push((await c.query(t, p)).rows);
       await c.query("commit", []);
@@ -55,5 +64,5 @@ export async function tx(stmts: Stmt[]): Promise<Row[][]> {
     }
   }
   const sql = neonSql();
-  return (await sql.transaction(stmts.map(([t, p]) => sql.query(t, p)), { readOnly: true })) as Row[][];
+  return (await sql.transaction(stmts.map(([t, p]) => sql.query(t, p)), { readOnly })) as Row[][];
 }

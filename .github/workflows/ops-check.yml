@@ -1,0 +1,25 @@
+name: Health check and DB size
+on:
+  workflow_dispatch:
+    inputs:
+      prune: { description: "Also run safe old-data cleanup", type: boolean, default: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "psycopg[binary]"
+      - name: Check DB size and active shop health
+        run: |
+          if [ "${{ inputs.prune }}" = "true" ]; then
+            python scrapers/ops_check.py --prune
+          else
+            python scrapers/ops_check.py
+          fi
+        env:
+          PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

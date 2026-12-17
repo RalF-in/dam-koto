@@ -86,3 +86,29 @@ def test_seller_status_defaults():
     assert db.seller_status_for({"shop": "casio"}) is None
     assert db.seller_status_for({"shop": "shajgoj"}) is None
     assert db.seller_status_for({"shop": "shajgoj", "seller_status": "importer"}) == "importer"
+
+
+def test_ops_check_health_thresholds_and_alerts():
+    import ops_check
+    mb = 1024 * 1024
+    ok_shops = [{"slug": "shajgoj", "name": "Shajgoj", "total": 1000, "fresh_48h": 950, "last_seen": "2026-12-17 04:00"}]
+
+    # All healthy
+    h = ops_check.evaluate_health(120 * mb, ok_shops, crawl_result="success", match_result="success")
+    assert h["alerts"] == []
+    assert h["warnings"] == []
+    assert h["db_mb"] == 120.0
+
+    # Warning at 75%+ DB usage (no critical alert yet)
+    h_warn = ops_check.evaluate_health(400 * mb, ok_shops, crawl_result="success", match_result="success")
+    assert h_warn["alerts"] == []
+    assert len(h_warn["warnings"]) == 1
+
+    # Critical alert at 85%+ DB usage + stale shop + failed crawl
+    stale = ok_shops + [{"slug": "transcom", "name": "Transcom", "total": 200, "fresh_48h": 0, "last_seen": "2026-12-14 04:00"}]
+    h_bad = ops_check.evaluate_health(450 * mb, stale, crawl_result="failure", match_result="cancelled")
+    assert len(h_bad["alerts"]) == 4
+    md = ops_check.render_markdown(h_bad, [("price_snapshots", 180.5)], pruned={"pruned_snapshots": 10, "pruned_reports": 2, "cleared_raw": 0})
+    assert "ALERT" in md
+    assert "Transcom" in md
+    assert "price_snapshots" in md

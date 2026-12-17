@@ -60,6 +60,15 @@ jobs:
         run: printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Set ADMIN_SECRET on the Worker (if configured)
+        run: |
+          if [ -n "$ADMIN_SECRET" ]; then
+            printf '%s' "$ADMIN_SECRET" | npx wrangler secret put ADMIN_SECRET
+          else
+            echo "ADMIN_SECRET is not set in repository secrets; /admin stays locked."
+          fi
+        env:
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
       - name: Smoke test the live site
         run: |
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
