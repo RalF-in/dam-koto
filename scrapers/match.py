@@ -189,13 +189,16 @@ def drop_risky(conn, risky_ids):
 
 
 def promote(conn):
-    """Turn 'auto' pairs into canonical products and matches. With three or more shops a listing may already
-    belong to a product (from an earlier shop pair); then the other listing joins that product.
+    """Turn 'confirmed' and 'auto' pairs into canonical products and matches. Human-confirmed pairs
+    go first so they win any tie. With three or more shops a listing may already belong to a product
+    (from an earlier shop pair); then the other listing joins that product.
     Works in memory (same rules as one query per pair) and writes in batches."""
-    cands = conn.execute("select listing_a,listing_b from match_candidates where status='auto' order by score desc").fetchall()
+    cands = conn.execute(
+        "select listing_a,listing_b,status from match_candidates where status in ('confirmed','auto') order by (status='confirmed') desc, score desc"
+    ).fetchall()
     if not cands:
         return 0
-    ids = list({x for c in cands for x in c})
+    ids = list({x for la, lb, _ in cands for x in (la, lb)})
     info = {r[0]: r[1:] for r in conn.execute(
         "select id,shop_id,brand,title,size_value,size_unit,category_id from listings where id = any(%s)", (ids,))}
     prod_of, shops_in = {}, defaultdict(set)
@@ -203,9 +206,10 @@ def promote(conn):
         prod_of[lid] = pid
         shops_in[pid].add(sid)
     new_products, new_matches = [], []      # products get temporary negative ids until the sequence hands out real ones
-    for la, lb in cands:
+    for la, lb, status in cands:
         if la not in info or lb not in info:
             continue
+        by = "human" if status == "confirmed" else "auto"
         pa, pb = prod_of.get(la), prod_of.get(lb)
         if pa and pb:
             continue                                   # both placed already; conflicts need a human
@@ -216,7 +220,7 @@ def promote(conn):
                 continue                               # one listing per shop per product
             prod_of[joiner] = pid
             shops_in[pid].add(sid)
-            new_matches.append((joiner, pid))
+            new_matches.append((joiner, pid, by))
             continue
         _, brand, title, sv, su, cat = info[la]
         pid = -(len(new_products) + 1)
@@ -224,7 +228,7 @@ def promote(conn):
         for l in (la, lb):
             prod_of[l] = pid
             shops_in[pid].add(info[l][0])
-            new_matches.append((l, pid))
+            new_matches.append((l, pid, by))
     with conn.transaction():
         real = {}
         if new_products:
@@ -238,12 +242,12 @@ def promote(conn):
                  [r[3] for r in prod_rows], [r[4] for r in prod_rows], [r[5] for r in prod_rows]),
             )
         if new_matches:
-            match_rows = [(l, real.get(p, p)) for l, p in new_matches]
+            match_rows = [(l, real.get(p, p), 1.0 if by == "human" else 0.93, by) for l, p, by in new_matches]
             conn.execute(
                 """insert into matches(listing_id,product_id,confidence,confirmed_by,confirmed_at)
-                   select l,p,0.93,'auto',now() from unnest(%s::bigint[],%s::bigint[]) as t(l,p)
+                   select l,p,c,by,now() from unnest(%s::bigint[],%s::bigint[],%s::real[],%s::text[]) as t(l,p,c,by)
                    on conflict do nothing""",
-                ([r[0] for r in match_rows], [r[1] for r in match_rows]),
+                ([r[0] for r in match_rows], [r[1] for r in match_rows], [r[2] for r in match_rows], [r[3] for r in match_rows]),
             )
     print(f"listings joined to products: {len(new_matches)}")
     return len(new_products)
