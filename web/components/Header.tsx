@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import SavedLink from "./SavedLink";
+import SearchBox from "./SearchBox";
+import SearchOverlay from "./SearchOverlay";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { dict, digits, LANG_COOKIE, type Lang } from "@/lib/i18n";
-import { ACTIVE_GROUPS } from "@/lib/categories";
+import { ACTIVE_DEPARTMENTS, departmentOfSlug } from "@/lib/categories";
 import { vt } from "@/lib/vt";
 import Logo, { LogoMark } from "./Logo";
 import { BACKGROUNDS, DEFAULT_BG, readBg, setBg, type BgId } from "./Backdrop";
@@ -28,23 +30,18 @@ export default function Header({ lang }: { lang: Lang }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
 
-  // read saved preferences once mounted (the inline script already applied them)
   useEffect(() => {
     setSi(+store.get("dk-ts", "1"));
     setHc(store.get("dk-hc", "1") === "1");
     setStill(store.get("dk-still", "0") === "1");
     setBgState(readBg());
     const mq = matchMedia("(prefers-color-scheme: dark)");
-    const paint = () => {
-      const d = document.documentElement.dataset.theme;
-      setDark(d === "dark");
-    };
+    const paint = () => setDark(document.documentElement.dataset.theme === "dark");
     paint();
     mq.addEventListener("change", paint);
     return () => mq.removeEventListener("change", paint);
   }, []);
 
-  // close the menu on a tap outside, on Escape, and on navigation
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
@@ -58,7 +55,6 @@ export default function Header({ lang }: { lang: Lang }) {
     document.addEventListener("keydown", key);
     const bar = document.getElementById("bar");
     bar?.classList.remove("hide");
-    // keep the whole menu on screen: it may scroll inside, never past the window
     const menu = document.getElementById("menu");
     if (bar && menu) menu.style.setProperty("--menu-top", Math.max(0, bar.getBoundingClientRect().bottom) + 8 + "px");
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
@@ -97,7 +93,10 @@ export default function Header({ lang }: { lang: Lang }) {
     document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
     vt(() => router.refresh());
   };
+
   const isHome = path === "/";
+  const isSearch = path === "/search";
+  const activeDept = path.startsWith("/c/") ? departmentOfSlug(path.slice(3)) : null;
 
   return (
     <header className="bar" id="bar">
@@ -113,23 +112,23 @@ export default function Header({ lang }: { lang: Lang }) {
       )}
       <Link className="mark" href="/" aria-label={`${t.brand} ${t.home}`}>
         <Logo />
-        <LogoMark size={40} />
+        <LogoMark size={38} />
         <b className="sr">{t.brand}</b>
         {isHome && <span lang="bn">দাম কত</span>}
       </Link>
-      {/* desktop only: categories and a search box right in the bar */}
       <nav className="desknav" aria-label={t.browse}>
         <Link href="/deals" aria-current={path === "/deals" ? "page" : undefined}>{t.deals}</Link>
-        {ACTIVE_GROUPS.map((g) => (
-          <Link key={g.slug} href={`/c/${g.slug}`} aria-current={path === `/c/${g.slug}` ? "page" : undefined}>{g[lang]}</Link>
+        {ACTIVE_DEPARTMENTS.map((g) => (
+          <Link key={g.slug} href={`/c/${g.slug}`} aria-current={activeDept === g.slug ? "page" : undefined}>{g[lang]}</Link>
         ))}
+        <Link href="/shops" aria-current={path === "/shops" ? "page" : undefined}>{t.shopsDir}</Link>
       </nav>
-      {!isHome && path !== "/search" && (
-        <form className="barsearch" role="search" action="/search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-          <input name="q" type="search" placeholder={t.placeholder} aria-label={t.searchlabel} enterKeyHint="search" />
-        </form>
+      {!isHome && !isSearch && (
+        <Suspense fallback={null}>
+          <SearchBox lang={lang} variant="bar" tries={false} />
+        </Suspense>
       )}
+      {!isHome && !isSearch && <SearchOverlay lang={lang} />}
       <div className="langs" role="group" aria-label="Language" style={{ ["--k" as string]: lang === "bn" ? 1 : 0 }}>
         <span className="thumb" aria-hidden="true"></span>
         <button type="button" aria-pressed={lang === "en"} lang="en" onClick={() => setLang("en")}>EN</button>
@@ -147,17 +146,19 @@ export default function Header({ lang }: { lang: Lang }) {
         <div className="grp">
           <h2>{t.browse}</h2>
           <div className="catlist">
-            <Link className="chip lift" href="/deals">{t.deals}</Link>
-            <Link className="chip lift" href="/saved">{t.saved}</Link>
-            {ACTIVE_GROUPS.map((g) => (
-              <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-current={path === `/c/${g.slug}` ? "page" : undefined}>
+            <Link className="chip lift" href="/deals" aria-current={path === "/deals" ? "page" : undefined}>{t.deals}</Link>
+            {ACTIVE_DEPARTMENTS.map((g) => (
+              <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-current={activeDept === g.slug ? "page" : undefined}>
                 {g[lang]}
               </Link>
             ))}
+            <Link className="chip lift" href="/saved" aria-current={path === "/saved" ? "page" : undefined}>{t.saved}</Link>
+            <Link className="chip lift" href="/shops" aria-current={path === "/shops" ? "page" : undefined}>{t.shopsDir}</Link>
+            <Link className="chip lift" href="/about" aria-current={path === "/about" ? "page" : undefined}>{t.about}</Link>
           </div>
         </div>
         <div className="grp">
-          <h2>{lang === "bn" ? "ব্যাকগ্রাউন্ড" : "Background"}</h2>
+          <h2>{t.appearance}</h2>
           <div className="bgs">
             {BACKGROUNDS.map((b) => (
               <button key={b.id} type="button" className="lift" data-bg={b.id} aria-pressed={bg === b.id}
@@ -168,14 +169,13 @@ export default function Header({ lang }: { lang: Lang }) {
           </div>
         </div>
         <div className="grp">
-          <h2>{t.textsize}</h2>
-          <div className="sizer">
+          <h2>{t.accessibility}</h2>
+          <div className="sizer" aria-label={t.textsize}>
+            <span className="note" style={{ marginRight: "auto" }}>{t.textsize}</span>
             <button className="ts small" type="button" aria-label={t.smaller} disabled={si === 0} onClick={() => setSize(si - 1)}>A</button>
             <output className="num">{digits(Math.round(SIZES[si] * 100), lang)}%</output>
             <button className="ts big" type="button" aria-label={t.larger} disabled={si === SIZES.length - 1} onClick={() => setSize(si + 1)}>A</button>
           </div>
-        </div>
-        <div className="grp">
           <label className="check"><input type="checkbox" checked={hc} onChange={(e) => setContrast(e.target.checked)} /><span>{t.contrast}</span></label>
           <label className="check"><input type="checkbox" checked={still} onChange={(e) => setMotion(e.target.checked)} /><span>{t.still}</span></label>
         </div>

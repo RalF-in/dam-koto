@@ -1,21 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 
-/** The page background. Visitors pick one in the menu; taka coins is the default.
- *  Every option is drawn from the subject: money, receipts, price tags. */
+/** The page background. Visitors pick one in the menu; banknote lines is the default. */
 export const BACKGROUNDS = [
   { id: "guilloche", en: "Banknote lines", bn: "নোটের নকশা" },
-  { id: "drift", en: "Colour drift", bn: "রঙের ঢেউ" },
-  { id: "paper", en: "Receipt paper", bn: "রসিদের কাগজ" },
-  { id: "silk", en: "Gold silk", bn: "সোনালি সিল্ক" },
-  { id: "tags", en: "Price tags", bn: "দামের ট্যাগ" },
   { id: "coins", en: "Taka coins", bn: "টাকার কয়েন" },
-  { id: "barcode", en: "Barcodes", bn: "বারকোড" },
-  { id: "roll", en: "Receipt roll", bn: "রসিদের রোল" },
+  { id: "paper", en: "Receipt paper", bn: "রসিদের কাগজ" },
+  { id: "plain", en: "Plain paper", bn: "সাধারণ কাগজ" },
 ] as const;
 export type BgId = (typeof BACKGROUNDS)[number]["id"];
 export const BG_KEY = "dk-bg";
-export const DEFAULT_BG: BgId = "coins";
+export const DEFAULT_BG: BgId = "guilloche";
 
 function rng(seed: string) {
   let x = 0;
@@ -55,47 +50,7 @@ function Guilloche() {
     </svg>
   );
 }
-function Silk() {
-  const C = ["var(--goldhi)", "var(--b2)", "var(--b1)", "var(--goldhi)", "var(--b4)"];
-  return (
-    <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        {C.map((c, i) => (
-          <linearGradient key={i} id={`sk${i}`} x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0" stopColor={c} stopOpacity="0" /><stop offset=".45" stopColor={c} stopOpacity=".85" />
-            <stop offset=".55" stopColor="#fff" stopOpacity=".5" /><stop offset="1" stopColor={c} stopOpacity="0" />
-          </linearGradient>
-        ))}
-      </defs>
-      {C.map((_, i) => {
-        const y = 120 + i * 190, h = 90 + i * 14;
-        return <path key={i} className="rib" fill={`url(#sk${i})`} d={`M-100 ${y}C250 ${y - 160} 600 ${y + 200} 1100 ${y - 40}L1100 ${y - 40 + h}C620 ${y + 200 + h} 260 ${y - 140 + h} -100 ${y + h}Z`} />;
-      })}
-    </svg>
-  );
-}
-function Tags() {
-  const r = rng("tags");
-  return (
-    <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
-      {Array.from({ length: 16 }, (_, i) => {
-        const x = (i % 4) * 260 + 40 + r() * 90, y = Math.floor(i / 4) * 260 + 30 + r() * 80, a = -25 + r() * 50, sc = 0.7 + r() * 0.6, dl = -r() * 12, v = (1 + Math.floor(r() * 19)) * 50;
-        return (
-          <g key={i} transform={`translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${sc.toFixed(2)})`}>
-            <g className="sw2" style={{ animationDelay: `${dl.toFixed(1)}s` }}>
-              <g transform={`rotate(${a.toFixed(0)})`}>
-                <path d="M0 0 L0 40" className="str" />
-                <path d="M-20 40 L20 40 L34 60 L34 150 L-34 150 L-34 60 Z" className="tg" />
-                <circle cx="0" cy="52" r="5" className="tg" />
-                <text x="0" y="112" textAnchor="middle" className="tt">৳{v}</text>
-              </g>
-            </g>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
+
 function Coins() {
   const r = rng("coins");
   return (
@@ -119,32 +74,12 @@ function Coins() {
     </svg>
   );
 }
-function Roll() {
-  const r = rng("roll");
-  const names = ["Cleanser", "Sunscreen SPF50", "Lip colour", "Night cream", "Shampoo", "Hair oil", "Body lotion", "Toner", "Serum", "Face mask", "Perfume", "Kajal"];
-  const lines = Array.from({ length: 40 }, (_, i) => {
-    if (i % 8 === 7) return { tot: true, n: "Total", v: (20 + Math.floor(r() * 60)) * 50 };
-    return { tot: false, n: names[Math.floor(r() * names.length)], v: (2 + Math.floor(r() * 36)) * 50 };
-  });
-  const block = (k: string) =>
-    lines.map((l, i) => (
-      <div key={k + i}>
-        <p className={l.tot ? "tot" : undefined}><span>{l.n}</span><i></i><b>৳{l.v.toLocaleString("en-IN")}</b></p>
-        {l.tot && <hr />}
-      </div>
-    ));
-  return <div className="roll"><div className="paper">{block("a")}{block("b")}</div></div>;
-}
 
 function Art({ bg }: { bg: BgId }) {
   switch (bg) {
-    case "drift": return <div className="liquid"><i></i><i></i><i></i><i></i></div>;
     case "paper": return <div className="fold"></div>;
-    case "silk": return <Silk />;
-    case "tags": return <Tags />;
     case "coins": return <Coins />;
-    case "barcode": return <><div className="bars b1"></div><div className="bars b2"></div><div className="bars b3"></div></>;
-    case "roll": return <Roll />;
+    case "plain": return null;
     default: return <Guilloche />;
   }
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { q, tx } from "./db";
 import { expandQuery, TYPE_WORDS } from "./search";
-import { typesIn } from "./categories";
+import { ACTIVE_DEPARTMENTS, departmentOfType, typesIn, type DepartmentSlug } from "./categories";
 import type { Offer, Delivery } from "./cost";
 import type { Day } from "./discount";
 
@@ -65,6 +65,84 @@ export const getShopCount = cache(async () => {
   return Number(r[0]?.n ?? 0);
 });
 
+export type ShopSummary = {
+  slug: string;
+  name: string;
+  baseUrl: string;
+  itemCount: number;
+  lastDay: string | null;
+  departments: DepartmentSlug[];
+  delivery: Delivery & { sourceUrl: string | null; checkedOn: string | null };
+};
+
+const DEPT_ORDER = new Map<string, number>(ACTIVE_DEPARTMENTS.map((d, i) => [d.slug, i]));
+
+/** Active, live shops with product counts, covered departments, and delivery rules. */
+export const getShops = cache(async (): Promise<ShopSummary[]> => {
+  const rows = await q<{
+    slug: string;
+    name: string;
+    base_url: string;
+    item_count: string;
+    last_day: string | Date | null;
+    ptypes: string[] | null;
+    inside_dhaka: number | null;
+    outside_dhaka: number | null;
+    free_over: number | null;
+    cod: boolean | null;
+    cod_fee: number | null;
+    verified: boolean | null;
+    source_url: string | null;
+    checked_on: string | Date | null;
+  }>(
+    `select sh.slug, sh.name, sh.base_url,
+            count(sl.id) item_count,
+            max(sl.price_day) last_day,
+            coalesce(array_agg(distinct sl.ptype) filter (where sl.ptype is not null and sl.ptype <> 'nonbeauty'), '{}') ptypes,
+            d.inside_dhaka, d.outside_dhaka, d.free_over, d.cod, d.cod_fee, d.verified, d.source_url, d.checked_on
+     from shops sh
+     join site_listing sl on sl.shop_id = sh.id and sl.ptype <> 'nonbeauty'
+     left join shop_delivery d on d.shop_id = sh.id
+     where sh.active
+     group by sh.id, sh.slug, sh.name, sh.base_url,
+              d.inside_dhaka, d.outside_dhaka, d.free_over, d.cod, d.cod_fee, d.verified, d.source_url, d.checked_on
+     order by count(sl.id) desc, sh.name asc`,
+  );
+  return rows.map((r) => {
+    const depts = [...new Set((r.ptypes ?? []).map((pt) => departmentOfType(pt)).filter((d) => DEPT_ORDER.has(d)))]
+      .sort((a, b) => (DEPT_ORDER.get(a) ?? 99) - (DEPT_ORDER.get(b) ?? 99));
+    return {
+      slug: r.slug,
+      name: r.name,
+      baseUrl: r.base_url,
+      itemCount: Number(r.item_count),
+      lastDay: r.last_day ? new Date(r.last_day).toISOString().slice(0, 10) : null,
+      departments: depts,
+      delivery: {
+        inside: Number(r.inside_dhaka ?? 60),
+        outside: Number(r.outside_dhaka ?? 120),
+        freeOver: num(r.free_over),
+        cod: r.cod == null ? true : Boolean(r.cod),
+        codFee: Number(r.cod_fee ?? 0),
+        verified: Boolean(r.verified),
+        sourceUrl: r.source_url ?? null,
+        checkedOn: r.checked_on ? new Date(r.checked_on).toISOString().slice(0, 10) : null,
+      },
+    };
+  });
+});
+
+/** Fetch current item rows by keys (used to refresh saved lists). */
+export async function getItemsByKeys(keys: string[]): Promise<Item[]> {
+  const clean = [...new Set(keys.filter((k) => /^[pl]\d+$/.test(k)))].slice(0, 40);
+  if (!clean.length) return [];
+  const rows = await q(
+    `select ${ITEM_COLS} from site_item i join shops s on s.slug = i.best_shop where i.key = any($1)`,
+    [clean],
+  );
+  return rows.map(toItem);
+}
+
 export type Sort = "relevance" | "price" | "price_desc" | "unit" | "saving" | "off";
 export const SORTS: Sort[] = ["relevance", "price", "price_desc", "unit", "saving", "off"];
 
@@ -111,7 +189,6 @@ function build(a: SearchArgs, omit?: "shops" | "brand"): Built {
   if (a.stock) where.push("i.any_stock");
   const scores: string[] = [];
   for (const t of tokens) {
-    // LIKE and <% can both use the trigram index (bitmap OR); ptype uses its btree index
     const k = p(t);
     const like = p(likeOf(t));
     const ty = TYPE_WORDS[t] ? ` or i.ptype = ${p(TYPE_WORDS[t])}` : "";
@@ -169,7 +246,6 @@ export async function getFacets(a: SearchArgs): Promise<Facets> {
       where ${b.where.join(" and ")} and i.brand_key is not null group by 1 order by 3 desc, 1 limit 60`, b.params),
   ]);
   const brandList = brands.map((r) => ({ key: String(r.brand_key), name: String(r.name), n: Number(r.n) }));
-  // keep the chosen brand in the list even when it is not in the top 60
   if (a.brand && !brandList.some((x) => x.key === a.brand)) brandList.unshift({ key: a.brand, name: a.brand, n: 0 });
   return {
     shops: shops.map((r) => ({ slug: String(r.slug), name: String(r.name), n: Number(r.n) })),
@@ -179,7 +255,7 @@ export async function getFacets(a: SearchArgs): Promise<Facets> {
 
 type SP = Record<string, string | string[] | undefined>;
 
-/** Reads filters from URL search params (shared by search and category pages). */
+/** Reads filters from URL search params (shared by search, category, and deals pages). */
 export function filtersFrom(sp: SP): Filters & { sort?: Sort } {
   const one = (k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[])[0] : (sp[k] as string | undefined));
   const all = (k: string) => (Array.isArray(sp[k]) ? (sp[k] as string[]) : sp[k] ? [sp[k] as string] : []);
@@ -205,22 +281,51 @@ export function soldFrom(sp: SP): { multi: boolean; only: boolean } {
   return { multi, only: !multi && (sp.only === "1" || sp.sold === "only") };
 }
 
-/** "Dropped today": biggest drops since the previous check; falls back to the biggest discounts. */
+function balanceByDepartment(items: Item[], limit: number): Item[] {
+  if (items.length <= limit) return items;
+  const buckets = new Map<string, Item[]>();
+  for (const it of items) {
+    const dept = departmentOfType(it.ptype);
+    const list = buckets.get(dept);
+    if (list) list.push(it);
+    else buckets.set(dept, [it]);
+  }
+  const queues = [...buckets.values()];
+  const out: Item[] = [];
+  const seen = new Set<string>();
+  while (out.length < limit) {
+    let added = false;
+    for (const qList of queues) {
+      const next = qList.shift();
+      if (next && !seen.has(next.key)) {
+        out.push(next);
+        seen.add(next.key);
+        added = true;
+        if (out.length >= limit) break;
+      }
+    }
+    if (!added) break;
+  }
+  return out;
+}
+
+/** "Dropped today": biggest drops since the previous check, balanced across departments; falls back to biggest discounts. */
 export async function getDrops(limit = 8): Promise<{ items: Item[]; kind: "drops" | "deals" }> {
+  const fetchLimit = limit * 4;
   const drops = await q(
     `select ${ITEM_COLS} from site_item i join shops s on s.slug = i.best_shop
      where i.drop_amt > 0 and i.any_stock and i.ptype <> 'nonbeauty'
      order by ${NO_IMG}, i.drop_amt::float / (i.best_price + i.drop_amt) desc, i.drop_amt desc limit $1`,
-    [limit],
+    [fetchLimit],
   );
-  if (drops.length >= 3) return { items: drops.map(toItem), kind: "drops" };
+  if (drops.length >= 3) return { items: balanceByDepartment(drops.map(toItem), limit), kind: "drops" };
   const deals = await q(
     `select ${ITEM_COLS} from site_item i join shops s on s.slug = i.best_shop
      where i.saving > 0 and i.any_stock and i.ptype <> 'nonbeauty' and i.shop_count > 1
      order by ${NO_IMG}, i.saving::float / (i.best_price + i.saving) desc, i.saving desc limit $1`,
-    [limit],
+    [fetchLimit],
   );
-  return { items: deals.map(toItem), kind: "deals" };
+  return { items: balanceByDepartment(deals.map(toItem), limit), kind: "deals" };
 }
 
 export type Deal = Item & {
@@ -234,29 +339,70 @@ export type Deal = Item & {
   url: string;
 };
 
-/**
- * Deals feed, sorted by real saving: today's price against the shop's usual
- * (median) price over 30 days once we have 7+ days of history; the shop's
- * claimed saving before that. "suspect" mirrors the "raised" rule in lib/discount.ts.
- */
-export async function getDeals(a: { group?: string; page?: number; limit?: number }): Promise<{ deals: Deal[]; total: number; verifiedFrom: number }> {
+export type DealSort = "real" | "off" | "price" | "price_desc";
+export const DEAL_SORTS: DealSort[] = ["real", "off", "price", "price_desc"];
+
+export type DealsArgs = {
+  group?: string;
+  shops?: string[];
+  brand?: string;
+  min?: number;
+  max?: number;
+  hideSuspect?: boolean;
+  sort?: DealSort;
+  page?: number;
+  limit?: number;
+};
+
+function buildDeals(a: DealsArgs, omit?: "shops" | "brand") {
   const params: unknown[] = [];
-  const where = ["l.was > l.price", "l.in_stock", "l.ptype not in ('nonbeauty', 'other', 'clothing_other')"];
-  if (a.group) { params.push(typesIn(a.group)); where.push(`l.ptype = any($${params.length})`); }
+  const p = (v: unknown) => (params.push(v), `$${params.length}`);
+  const baseWhere = ["l.was > l.price", "l.in_stock", "l.ptype not in ('nonbeauty', 'other', 'clothing_other')"];
+  if (a.group) baseWhere.push(`l.ptype = any(${p(typesIn(a.group))})`);
+  if (a.min) baseWhere.push(`l.price >= ${p(a.min)}`);
+  if (a.max) baseWhere.push(`l.price <= ${p(a.max)}`);
+
+  const outerWhere: string[] = [];
+  if (a.shops?.length && omit !== "shops") outerWhere.push(`d.shop_slug = any(${p(a.shops)}::text[])`);
+  if (a.brand && omit !== "brand") outerWhere.push(`i.brand_key = ${p(a.brand)}`);
+  if (a.hideSuspect) outerWhere.push("not d.suspect");
+
+  const cte = `with d as (
+    select l.id listing_id, l.shop_slug, sh.name shop_name, x.url,
+      coalesce('p' || l.product_id, 'l' || l.id) key,
+      l.price, l.was, l.days_tracked,
+      (l.was - l.price) claimed,
+      case when l.days_tracked >= 7 then greatest(l.med30 - l.price, 0) end real,
+      (l.days_tracked >= 7 and l.reg_min30 is not null and l.was >= l.reg_min30 * 1.1 and l.price >= l.reg_min30 * 0.97) suspect
+    from site_listing l
+    join listings x on x.id = l.id
+    join shops sh on sh.id = l.shop_id
+    where ${baseWhere.join(" and ")}
+  )`;
+  const outer = outerWhere.length ? `where ${outerWhere.join(" and ")}` : "";
+  return { cte, outer, params };
+}
+
+/**
+ * Deals feed, sorted by real saving (or % off / price), with department, shop, brand, and price filtering.
+ */
+export async function getDeals(a: DealsArgs): Promise<{ deals: Deal[]; total: number; verifiedFrom: number }> {
+  const { cte, outer, params } = buildDeals(a);
   const limit = Math.min(a.limit ?? 30, 60);
   const offset = Math.max(0, ((a.page ?? 1) - 1) * limit);
+  const sort = a.sort ?? "real";
+  const order =
+    sort === "off" ? "d.suspect, (d.was - d.price)::float / d.was desc, d.claimed desc, d.listing_id" :
+    sort === "price" ? "d.price asc, d.listing_id" :
+    sort === "price_desc" ? "d.price desc, d.listing_id" :
+    "d.suspect, coalesce(d.real, d.claimed) desc, d.claimed desc, d.listing_id";
   const rows = await q(
-    `with d as (
-       select l.*, x.url, sh.name shop_name, coalesce('p' || l.product_id, 'l' || l.id) key,
-         l.was - l.price claimed,
-         case when l.days_tracked >= 7 then greatest(l.med30 - l.price, 0) end real,
-         (l.days_tracked >= 7 and l.reg_min30 is not null and l.was >= l.reg_min30 * 1.1 and l.price >= l.reg_min30 * 0.97) suspect
-       from site_listing l join listings x on x.id = l.id join shops sh on sh.id = l.shop_id where ${where.join(" and ")}
-     )
-     select ${ITEM_COLS}, d.id listing_id, d.shop_name, d.price, d.was, d.claimed, d.real, d.suspect, d.url,
+    `${cte}
+     select ${ITEM_COLS}, d.listing_id, d.shop_name, d.price, d.was, d.claimed, d.real, d.suspect, d.url,
        count(*) over() total, (select max(days_tracked) from site_listing) max_days
      from d join site_item i on i.key = d.key join shops s on s.slug = i.best_shop
-     order by d.suspect, coalesce(d.real, d.claimed) desc, d.claimed desc, d.id
+     ${outer}
+     order by ${order}
      limit ${limit} offset ${offset}`,
     params,
   );
@@ -274,6 +420,35 @@ export async function getDeals(a: { group?: string; page?: number; limit?: numbe
     })),
     total: Number(rows[0]?.total ?? 0),
     verifiedFrom: Number(rows[0]?.max_days ?? 0),
+  };
+}
+
+export async function getDealsFacets(a: DealsArgs): Promise<Facets> {
+  const s = buildDeals(a, "shops");
+  const b = buildDeals(a, "brand");
+  const [shops, brands] = await Promise.all([
+    q<{ slug: string; name: string; n: string }>(
+      `${s.cte}
+       select d.shop_slug slug, d.shop_name name, count(*) n
+       from d join site_item i on i.key = d.key
+       ${s.outer}
+       group by 1, 2 order by 3 desc`,
+      s.params,
+    ),
+    q<{ brand_key: string; name: string; n: string }>(
+      `${b.cte}
+       select i.brand_key, max(i.brand) name, count(*) n
+       from d join site_item i on i.key = d.key
+       ${b.outer ? b.outer + " and" : "where"} i.brand_key is not null
+       group by 1 order by 3 desc, 1 limit 60`,
+      b.params,
+    ),
+  ]);
+  const brandList = brands.map((r) => ({ key: String(r.brand_key), name: String(r.name), n: Number(r.n) }));
+  if (a.brand && !brandList.some((x) => x.key === a.brand)) brandList.unshift({ key: a.brand, name: a.brand, n: 0 });
+  return {
+    shops: shops.map((r) => ({ slug: String(r.slug), name: String(r.name), n: Number(r.n) })),
+    brands: brandList,
   };
 }
 
@@ -302,7 +477,6 @@ export const getItem = cache(async (key: string): Promise<ItemDetail | null> => 
       [id],
     ],
     [
-      // Snapshots are change-only: each one holds until the next change (or until the listing was last seen).
       `with lod as (
          select distinct on (ps.listing_id, ps.taken_at::date) ps.listing_id, ps.taken_at::date d,
                 dk_price(ps.regular_price, ps.sale_price) price, ps.regular_price regular
@@ -360,7 +534,6 @@ export const getItem = cache(async (key: string): Promise<ItemDetail | null> => 
 });
 
 /** Similar for less: same product type, cheaper per unit (or cheaper overall), optional budget. */
-// Catch-all types group unlike things (henna next to honey), so "similar" would mislead there.
 const NO_SIMILAR = new Set(["skincare", "other", "personal", "men", "baby"]);
 
 export async function getSimilar(it: Item, budget?: number | null, limit = 8): Promise<Item[]> {
@@ -374,7 +547,6 @@ export async function getSimilar(it: Item, budget?: number | null, limit = 8): P
     params.push(it.sizeUnit, it.perUnit, it.sizeValue);
     const n = params.length;
     where.push(`i.size_unit = $${n - 2}`, `i.per_unit < $${n - 1}`, `i.size_value between $${n} * 0.4 and $${n} * 2.5`);
-    // stand-in for a brand tier until we have one: skip things priced like a different class of product
     params.push(it.bestPrice);
     where.push(`i.best_price >= $${params.length} * 0.3`);
   } else {

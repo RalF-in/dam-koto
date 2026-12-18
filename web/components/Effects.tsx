@@ -2,8 +2,9 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
-/** Page-wide behaviour from the prototype: the top bar hides on the way down,
- *  sections rise in as they scroll into view, and the product picture eases back. */
+/** Page-wide behaviour: the mobile top bar hides on scroll down and returns on scroll up
+ *  (desktop stays pinned so nav, search, and sticky sidebar stay anchored), sections rise in on scroll,
+ *  and the product picture eases back subtly. */
 export default function Effects() {
   const path = usePathname();
   const params = useSearchParams();
@@ -11,6 +12,7 @@ export default function Effects() {
   useEffect(() => {
     let lastY = scrollY, ticking = false;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const desk = matchMedia("(min-width: 1024px)");
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
@@ -18,7 +20,8 @@ export default function Effects() {
         const y = scrollY, bar = document.getElementById("bar");
         const menuOpen = document.getElementById("menu")?.classList.contains("open");
         if (bar) {
-          if (y > lastY + 6 && y > 70 && !menuOpen) bar.classList.add("hide");
+          if (desk.matches) bar.classList.remove("hide");
+          else if (y > lastY + 6 && y > 70 && !menuOpen) bar.classList.add("hide");
           else if (y < lastY - 6 || y < 70) bar.classList.remove("hide");
         }
         lastY = y;
@@ -27,10 +30,18 @@ export default function Effects() {
         ticking = false;
       });
     };
+    const onDeskChange = () => {
+      if (desk.matches) document.getElementById("bar")?.classList.remove("hide");
+    };
     addEventListener("scroll", onScroll, { passive: true });
+    desk.addEventListener("change", onDeskChange);
     const vis = () => document.querySelectorAll<HTMLElement>(".wash i").forEach((i) => (i.style.animationPlayState = document.hidden ? "paused" : ""));
     document.addEventListener("visibilitychange", vis);
-    return () => { removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", vis); };
+    return () => {
+      removeEventListener("scroll", onScroll);
+      desk.removeEventListener("change", onDeskChange);
+      document.removeEventListener("visibilitychange", vis);
+    };
   }, []);
 
   useEffect(() => {

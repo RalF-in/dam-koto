@@ -4,12 +4,14 @@ import "./globals.css";
 import "./theme-premium.css";
 import { getLang } from "@/lib/lang";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import Effects from "@/components/Effects";
 import Backdrop from "@/components/Backdrop";
+import Toast from "@/components/Toast";
 
 export const metadata: Metadata = {
   title: { default: "Dam Koto · দাম কত", template: "%s · Dam Koto" },
-  description: "Search a product once and see which shop in Dhaka is cheapest after delivery.",
+  description: "Search a product once and see which shop in Bangladesh is cheapest after delivery.",
   icons: {
     icon: [
       { url: "/brand/dam-koto-icon.svg", type: "image/svg+xml" },
@@ -25,19 +27,19 @@ export const viewport: Viewport = {
   themeColor: "#f5efe3",
 };
 
-// Applies the visitor's saved theme, contrast and text size before first paint.
+// Applies the visitor's saved theme, contrast, background and text size before first paint.
 const PREFS = `(function(){try{var d=document.documentElement,s=localStorage;d.classList.add("js");
 d.dataset.theme=s.getItem("dk-theme")==="dark"?"dark":"light";
 d.dataset.contrast=s.getItem("dk-hc")==="0"?"normal":"high";
 var z=[.875,1,1.125,1.25,1.5][+(s.getItem("dk-ts")||1)];if(z)d.style.setProperty("--ts",z);
 if(s.getItem("dk-still")==="1")d.classList.add("still-pref");
 if(s.getItem("dk-tries-off")==="1")d.classList.add("tries-off");
-d.dataset.bg=s.getItem("dk-bg")||"coins";}catch(e){}})()`;
+var bg=s.getItem("dk-bg");d.dataset.bg=(bg==="guilloche"||bg==="coins"||bg==="paper"||bg==="plain")?bg:"guilloche";}catch(e){}})()`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
   return (
-    <html lang={lang} data-contrast="high" data-theme="light" data-bg="coins" suppressHydrationWarning>
+    <html lang={lang} data-contrast="high" data-theme="light" data-bg="guilloche" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFS }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,7 +54,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <div className="app" id="app">
           <Header lang={lang} />
           {children}
+          <Footer lang={lang} />
         </div>
+        <Toast lang={lang} />
         <Suspense fallback={null}><Effects /></Suspense>
       </body>
     </html>

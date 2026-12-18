@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Pic from "./Pic";
 import Flap from "./Flap";
 import { dict, tk, type Lang } from "@/lib/i18n";
-import { itemHref } from "@/lib/format";
+import { cleanTitle, itemHref } from "@/lib/format";
 import type { Item } from "@/lib/data";
 
 export default function Deck({ items, lang, kind, title, note }: { items: Item[]; lang: Lang; kind: "drops" | "deals"; title: string; note: string }) {
@@ -55,13 +55,14 @@ export default function Deck({ items, lang, kind, title, note }: { items: Item[]
         onKeyDown={(e) => { if (e.key === "ArrowRight") { by(1); e.preventDefault(); } if (e.key === "ArrowLeft") { by(-1); e.preventDefault(); } }}
       >
         {items.map((it) => {
+          const name = cleanTitle(it.name);
           const was = kind === "drops" ? it.bestPrice + (it.dropAmt ?? 0) : it.bestWas ?? it.bestPrice + (it.saving ?? 0);
           const off = was - it.bestPrice;
           return (
             <Link key={it.key} data-key={it.key} className={`card glass stitch lift${drawn.has(it.key) ? " drawn" : ""}`} href={itemHref(it)}
-              aria-label={`${it.name}, ${tk(it.bestPrice, lang)}`}>
-              <Pic p={{ key: it.key, brand: it.brand, name: it.name, image: it.image }} />
-              <span><span className="brand">{it.brand}</span><br /><span className="name">{it.name}</span></span>
+              aria-label={`${name}, ${tk(it.bestPrice, lang)}`}>
+              <Pic p={{ key: it.key, brand: it.brand, name, image: it.image }} />
+              <span><span className="brand">{it.brand}</span><br /><span className="name">{name}</span></span>
               <span className="now"><Flap value={it.bestPrice} lang={lang} /><span className="was">{tk(was, lang)}</span></span>
               <span className="less">
                 {kind === "drops" ? t.less(tk(off, lang), it.bestShopName) : t.saveLabel(tk(off, lang), it.bestShopName)}

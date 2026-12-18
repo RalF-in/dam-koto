@@ -1,7 +1,17 @@
 import type { Lang } from "./i18n";
 
-/** Product types come from dk_type() in db/migrations/003_site.sql. Groups are what the site browses by. */
-export const GROUPS = [
+/** Top-level departments shown in main navigation, home showcase, and directories. */
+export const DEPARTMENTS = [
+  { slug: "beauty", en: "Beauty & care", bn: "সৌন্দর্য ও যত্ন" },
+  { slug: "electronics", en: "Electronics", bn: "ইলেকট্রনিক্স" },
+  { slug: "clothing", en: "Clothing & shoes", bn: "পোশাক ও জুতা" },
+  { slug: "home", en: "Home & furniture", bn: "ঘর ও আসবাব" },
+  { slug: "books", en: "Books", bn: "বই" },
+  { slug: "grocery", en: "Groceries", bn: "মুদি" },
+] as const;
+
+/** Legacy beauty sub-groups, now surfaced as aisles under Beauty & care (legacy /c/* URLs remain live). */
+export const BEAUTY_AISLES = [
   { slug: "skincare", en: "Skincare", bn: "ত্বকের যত্ন" },
   { slug: "sunscreen", en: "Sunscreen", bn: "সানস্ক্রিন" },
   { slug: "makeup", en: "Makeup", bn: "মেকআপ" },
@@ -9,18 +19,24 @@ export const GROUPS = [
   { slug: "body", en: "Body", bn: "শরীর" },
   { slug: "fragrance", en: "Fragrance", bn: "সুগন্ধি" },
   { slug: "personal", en: "Personal care", bn: "ব্যক্তিগত যত্ন" },
-  { slug: "clothing", en: "Clothing & shoes", bn: "পোশাক ও জুতা" },
-  { slug: "electronics", en: "Electronics", bn: "ইলেকট্রনিক্স" },
-  { slug: "home", en: "Home & furniture", bn: "ঘর ও আসবাব" },
-  { slug: "books", en: "Books", bn: "বই" },
-  { slug: "grocery", en: "Groceries", bn: "মুদি" },
 ] as const;
 
+/** All browseable groups (departments + legacy beauty aisles). */
+export const GROUPS = [...DEPARTMENTS, ...BEAUTY_AISLES] as const;
+
+export type DepartmentSlug = (typeof DEPARTMENTS)[number]["slug"];
+export type BeautyAisleSlug = (typeof BEAUTY_AISLES)[number]["slug"];
 export type GroupSlug = (typeof GROUPS)[number]["slug"];
 
-/** Category groups shown in navigation and filters (hides empty categories like Books until a shop is added). */
-export const ACTIVE_GROUPS = GROUPS.filter((g) => g.slug !== "books");
+const BEAUTY_AISLE_SET = new Set<string>(BEAUTY_AISLES.map((a) => a.slug));
 
+/** Top-level shopping departments shown in navigation (hides empty Books until a shop is added). */
+export const ACTIVE_DEPARTMENTS = DEPARTMENTS.filter((d) => d.slug !== "books");
+
+/** Alias kept for shared browse/nav imports. */
+export const ACTIVE_GROUPS = ACTIVE_DEPARTMENTS;
+
+/** Product types come from dk_type() / dk_ctype() / dk_xtype() in db/migrations/. */
 export const TYPES: Record<string, { group: GroupSlug; en: string; bn: string }> = {
   cleanser: { group: "skincare", en: "Face wash & cleansers", bn: "ফেসওয়াশ ও ক্লিনজার" },
   toner: { group: "skincare", en: "Toners & essences", bn: "টোনার ও এসেন্স" },
@@ -92,7 +108,30 @@ export const TYPES: Record<string, { group: GroupSlug; en: string; bn: string }>
   other: { group: "personal", en: "Other", bn: "অন্যান্য" },
 };
 
+export const isBeautyAisle = (slug: string) => BEAUTY_AISLE_SET.has(slug);
+
+export const departmentOfSlug = (slug: string): string => (BEAUTY_AISLE_SET.has(slug) ? "beauty" : slug);
+
+export const departmentOfType = (ptype: string): DepartmentSlug => {
+  const g = TYPES[ptype]?.group ?? "personal";
+  return (BEAUTY_AISLE_SET.has(g) ? "beauty" : g) as DepartmentSlug;
+};
+
 export const groupOf = (slug: string) => GROUPS.find((g) => g.slug === slug);
-export const typesIn = (group: string) => Object.keys(TYPES).filter((k) => TYPES[k].group === group);
+
+export const departmentOf = (slug: string) => DEPARTMENTS.find((d) => d.slug === departmentOfSlug(slug));
+
+export const typesIn = (slug: string): string[] => {
+  if (slug === "beauty") return Object.keys(TYPES).filter((k) => BEAUTY_AISLE_SET.has(TYPES[k].group));
+  return Object.keys(TYPES).filter((k) => TYPES[k].group === slug);
+};
+
+export const typeMatchesGroup = (ptype: string, groupSlug: string): boolean => {
+  const t = TYPES[ptype];
+  if (!t) return false;
+  if (groupSlug === "beauty") return BEAUTY_AISLE_SET.has(t.group);
+  return t.group === groupSlug;
+};
+
 export const groupName = (slug: string, lang: Lang) => groupOf(slug)?.[lang] ?? slug;
 export const typeName = (slug: string, lang: Lang) => TYPES[slug]?.[lang] ?? slug;

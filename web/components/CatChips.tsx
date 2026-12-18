@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { ACTIVE_GROUPS } from "@/lib/categories";
+import { ACTIVE_DEPARTMENTS, departmentOfSlug } from "@/lib/categories";
 import { dict, type Lang } from "@/lib/i18n";
 
-export default function CatChips({ lang, current }: { lang: Lang; current?: string }) {
+export default function CatChips({ lang, current, className = "" }: { lang: Lang; current?: string; className?: string }) {
   const t = dict(lang);
+  const dept = current ? departmentOfSlug(current) : undefined;
   return (
-    <nav className="cats" aria-label={t.categories}>
+    <nav className={`cats${className ? ` ${className}` : ""}`} aria-label={t.categories}>
       <Link className="chip lift" href="/c/all" aria-pressed={current === "all"}>{lang === "bn" ? "সব" : "All"}</Link>
-      {ACTIVE_GROUPS.map((g) => (
-        <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-pressed={current === g.slug}>{g[lang]}</Link>
+      {ACTIVE_DEPARTMENTS.map((g) => (
+        <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-pressed={dept === g.slug}>{g[lang]}</Link>
       ))}
       <Link className="chip lift" href="/deals" aria-pressed={current === "deals"}>{t.deals}</Link>
     </nav>

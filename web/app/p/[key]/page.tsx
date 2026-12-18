@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { getLang } from "@/lib/lang";
 import { dict, digits, fmtDate, tk } from "@/lib/i18n";
 import { getItem, getSimilar } from "@/lib/data";
-import { checkDiscount } from "@/lib/discount";
-import { itemHref, keyFromParam, sizeLabel } from "@/lib/format";
-import { TYPES, typeName } from "@/lib/categories";
+import { checkDiscount, type DiscountNote } from "@/lib/discount";
+import { cleanTitle, itemHref, keyFromParam, sizeLabel } from "@/lib/format";
+import { TYPES, departmentOf, groupName, isBeautyAisle, typeName } from "@/lib/categories";
 import Pic from "@/components/Pic";
 import Morph from "@/components/Morph";
 import Compare from "@/components/Compare";
@@ -15,6 +15,7 @@ import HistoryChart from "@/components/HistoryChart";
 import ReportBox from "@/components/ReportBox";
 import BudgetBox from "@/components/BudgetBox";
 import SaveButton from "@/components/SaveButton";
+import ShareButton from "@/components/ShareButton";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ budget?: string }> };
@@ -23,9 +24,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const key = keyFromParam((await params).key);
   const d = key ? await getItem(key) : null;
   if (!d) return { title: "Not found" };
+  const name = cleanTitle(d.item.name);
   return {
-    title: `${d.item.name} price in Bangladesh`,
-    description: `${d.item.name}: ${d.offers.length} shop${d.offers.length > 1 ? "s" : ""}, from ৳${d.item.bestPrice}. Compare total cost with delivery in Dhaka.`,
+    title: `${name} price in Bangladesh`,
+    description: `${name}: ${d.offers.length} shop${d.offers.length > 1 ? "s" : ""}, from ৳${d.item.bestPrice}. Compare total cost with delivery across Bangladesh.`,
   };
 }
 
@@ -38,6 +40,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const d = await getItem(key);
   if (!d) notFound();
   const { item, offers } = d;
+  const title = cleanTitle(item.name);
   const budget = Number((await searchParams).budget) || null;
   const similar = await getSimilar(item, budget);
   const today = d.checkedAt ?? new Date().toISOString().slice(0, 10);
@@ -56,10 +59,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
       <span className="badge soft">{t.tracking(fmtDate(d.firstDay, lang))}</span>
     ) : null;
 
-  // fake-discount notes, one per shop at most, from our own history
+  // fake-discount notes per listing, mapped for inline shop badges + prominent callout card
   const notes = offers
     .map((o) => ({ o, n: checkDiscount(d.history[o.listingId] ?? [], o.price, o.was, new Date(today)) }))
     .filter((x) => x.n);
+  const discountNotes: Record<number, DiscountNote> = Object.fromEntries(notes.map((x) => [x.o.listingId, x.n]));
 
   const series = offers.map((o) => ({ name: o.shopName, days: (d.history[o.listingId] ?? []).map(({ d, price }) => ({ d, price })) }));
   const size = sizeLabel(item.sizeValue, item.sizeUnit, lang);
@@ -67,32 +71,84 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const importer = d.sellerStatus.filter((s) => s.status === "importer");
   const href = itemHref(item);
 
+  const rawGroup = TYPES[item.ptype]?.group ?? "personal";
+  const dept = departmentOf(rawGroup);
+  const showAisle = isBeautyAisle(rawGroup);
+  const showType = item.ptype !== rawGroup;
+  const canShowSimilar = similar.length > 0 || Boolean(budget) || !["skincare", "other", "personal", "men", "baby"].includes(item.ptype);
+
   return (
     <main className="prod">
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link href="/">{t.home}</Link>
+        {dept && (
+          <>
+            <span aria-hidden="true">›</span>
+            <Link href={`/c/${dept.slug}`}>{dept[lang]}</Link>
+          </>
+        )}
+        {showAisle && (
+          <>
+            <span aria-hidden="true">›</span>
+            <Link href={`/c/${rawGroup}`}>{groupName(rawGroup, lang)}</Link>
+          </>
+        )}
+        {showType && (
+          <>
+            <span aria-hidden="true">›</span>
+            <Link href={`/c/${rawGroup}?type=${item.ptype}`}>{typeName(item.ptype, lang)}</Link>
+          </>
+        )}
+      </nav>
+
       <div className="p-head">
-        <PhotoZoom p={{ key: item.key, brand: item.brand, name: item.name, image: item.image, size }} alt={t.imgAlt(item.name)} lang={lang} shop={item.bestShopName} />
+        <PhotoZoom p={{ key: item.key, brand: item.brand, name: title, image: item.image, size }} alt={t.imgAlt(title)} lang={lang} shop={item.bestShopName} />
         <div>
-          <h1>{item.name}</h1>
+          <h1>{title}</h1>
           <p className="pmeta">
             {[item.brand, size, offers.length === 1 ? t.onlyAt(offers[0].shopName) : t.soldBy(digits(offers.length, lang))].filter(Boolean).join(", ")}
             {" · "}
-            <Link href={`/c/${TYPES[item.ptype]?.group ?? "personal"}?type=${item.ptype}`}>
-              {typeName(item.ptype, lang)}
-            </Link>
+            <Link href={`/c/${rawGroup}?type=${item.ptype}`}>{typeName(item.ptype, lang)}</Link>
           </p>
-          <SaveButton lang={lang} item={{ key: item.key, name: item.name, brand: item.brand, image: item.image, price: item.bestPrice, shop: item.bestShopName, href }} />
+          <div className="p-actions">
+            <SaveButton lang={lang} item={{ key: item.key, name: title, brand: item.brand, image: item.image, price: item.bestPrice, shop: item.bestShopName, href }} />
+            <ShareButton title={title} lang={lang} />
+          </div>
         </div>
       </div>
 
-      <Compare offers={offers} lang={lang} badge={badge} sizeValue={item.sizeValue} sizeUnit={item.sizeUnit} />
+      {!item.anyStock && (
+        <div className="oos-banner" role="status">
+          <p>{t.oosBanner}</p>
+          {similar.length > 0 && (
+            <a className="chip small primary lift" href="#similar">{t.seeSimilar} ↓</a>
+          )}
+        </div>
+      )}
 
-      {notes.map(({ o, n }) => (
-        <p className="fake" key={o.listingId}>
-          <b>{n!.kind === "raised"
-            ? t.fakeRaised(o.shopName, tk(n!.from, lang), tk(n!.to, lang), fmtDate(n!.on, lang))
-            : t.fakeRare(o.shopName, tk(o.was!, lang), digits(n!.days, lang))}</b>
-        </p>
-      ))}
+      <Compare
+        offers={offers}
+        lang={lang}
+        badge={badge}
+        sizeValue={item.sizeValue}
+        sizeUnit={item.sizeUnit}
+        discountNotes={discountNotes}
+        hasSimilar={canShowSimilar && similar.length > 0}
+      />
+
+      {notes.length > 0 && (
+        <div className="fake-card" role="note">
+          {notes.map(({ o, n }) => (
+            <p key={o.listingId}>
+              <b>
+                {n!.kind === "raised"
+                  ? t.fakeRaised(o.shopName, tk(n!.from, lang), tk(n!.to, lang), fmtDate(n!.on, lang))
+                  : t.fakeRare(o.shopName, tk(o.was!, lang), digits(n!.days, lang))}
+              </b>
+            </p>
+          ))}
+        </div>
+      )}
 
       <div className="barcode" aria-hidden="true"></div>
       {tracked >= 2 ? (
@@ -114,27 +170,31 @@ export default async function ProductPage({ params, searchParams }: Props) {
       </p>
       <ReportBox lang={lang} shops={offers.map((o) => ({ listingId: o.listingId, shopName: o.shopName }))} />
 
-      {(similar.length > 0 || budget || !["skincare", "other", "personal", "men", "baby"].includes(item.ptype)) && (<>
-      <div className="head reveal" id="similar">
-        <div><h2>{t.similar}</h2><p className="note">{t.similarNote}</p></div>
-      </div>
-      <div style={{ height: "var(--space-sm)" }} />
-      <BudgetBox lang={lang} budget={budget} action={href} />
-      {similar.length ? (
-        <div className="similar">
-          {similar.map((x) => (
-            <Link key={x.key} className="glass lift" href={itemHref(x)}>
-              <Morph id={x.key}><Pic p={{ key: x.key, brand: x.brand, name: x.name, image: x.image }} /></Morph>
-              <span className="pname" style={{ fontSize: "1rem" }}>{x.name}</span>
-              <span className="pmeta"><span className="num">{tk(x.bestPrice, lang)}</span> {t.at(x.bestShopName)}</span>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <p className="notice">{budget ? t.budgetNone : "—"}</p>
+      {canShowSimilar && (
+        <>
+          <div className="head reveal" id="similar">
+            <div><h2>{t.similar}</h2><p className="note">{t.similarNote}</p></div>
+          </div>
+          <div style={{ height: "var(--space-sm)" }} />
+          <BudgetBox lang={lang} budget={budget} action={href} />
+          {similar.length ? (
+            <div className="similar">
+              {similar.map((x) => {
+                const sName = cleanTitle(x.name);
+                return (
+                  <Link key={x.key} className="glass lift" href={itemHref(x)}>
+                    <Morph id={x.key}><Pic p={{ key: x.key, brand: x.brand, name: sName, image: x.image }} /></Morph>
+                    <span className="pname" style={{ fontSize: "0.95rem" }}>{sName}</span>
+                    <span className="pmeta"><span className="num">{tk(x.bestPrice, lang)}</span> {t.at(x.bestShopName)}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="notice">{budget ? t.budgetNone : "—"}</p>
+          )}
+        </>
       )}
-      </>)}
-      <p className="foot">{t.foot}</p>
     </main>
   );
 }

@@ -98,10 +98,8 @@ html[lang=bn] .mark b{font-family:"Tiro Bangla",var(--font-serif);font-weight:40
 html[lang=bn] .mark b{font-family:"Tiro Bangla",var(--font-serif);font-weight:400;font-size:20px;text-transform:none}
 .mark span{display:none}}
 .icon{position:relative;width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--color-edge);background:var(--color-glass);display:inline-grid;place-items:center;box-shadow:var(--raise-sm)}
-.icon::after{content:"";position:absolute;inset:-2px}
+.icon::after{content:"";position:absolute;inset:-3px}
 .back{display:inline-grid;margin-left:calc(var(--space-2xs) * -1)}
-html[lang=bn] .mark b{font-family:"Tiro Bangla",var(--font-serif);font-weight:400;font-size:20px;text-transform:none}
-.mark span{display:none}
 .langs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:92px;height:40px;flex:none;padding:var(--space-2xs);border-radius:999px;border:1px solid var(--color-edge);background:var(--color-glass);box-shadow:var(--raise-sm);position:relative;isolation:isolate;font-size:13px}
 .langs .thumb{position:absolute;z-index:-1;inset:var(--space-2xs) auto var(--space-2xs) var(--space-2xs);width:calc((100% - 8px) / 2);border-radius:999px;background:var(--color-ink);transform:translateX(calc(var(--k) * 100%));transition:transform var(--dur-long) var(--ease-out)}
 .langs button{border:0;background:transparent;border-radius:999px;transition:color var(--dur-short) var(--ease-in-out),transform var(--dur-short) var(--ease-out)}
@@ -393,6 +391,8 @@ a{color:inherit}
 .p-head .zoomable .pic{aspect-ratio:16/10}
 .zoomhint{position:absolute;right:var(--space-sm);top:var(--space-sm);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--color-glass-hi);border:1px solid var(--color-edge);box-shadow:var(--raise-sm);transition:transform var(--dur-short) var(--ease-out)}
 @media (hover:hover){.zoomable:hover .zoomhint{transform:scale(1.1)}}
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .lightbox{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--grain),var(--color-paper);color:var(--color-ink);display:none}
 .lightbox[open]{display:grid;grid-template-rows:1fr auto;animation:lbin 260ms var(--ease-out) both}
 .lightbox::backdrop{background:oklch(18% 0.008 60 / .55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
