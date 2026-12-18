@@ -64,7 +64,8 @@ begin
           insert into price_snapshots(listing_id,taken_at,regular_price,sale_price,in_stock)
             values (lid, now() - make_interval(days => d), case when d > 14 then r.base else round(r.base*1.4/10)*10 end, case when d > 14 then null else r.base end, true);
         else
-          if d = 0 and i % 3 = 0 then price := price - 60; end if;  -- dropped today
+          if d = 0 and i % 3 = 0 then price := price - 60;
+          elsif d <= 3 and i % 5 = 0 then price := price - 80; end if;  -- dropped today or earlier this week
           insert into price_snapshots(listing_id,taken_at,regular_price,sale_price,in_stock)
             values (lid, now() - make_interval(days => d), reg, price, not (i = 9 and s = 'pixie'));
         end if;

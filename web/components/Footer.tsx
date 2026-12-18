@@ -18,6 +18,7 @@ export default function Footer({ lang }: { lang: Lang }) {
         <nav aria-label={t.footerBrowse} className="foot-col">
           <h2>{t.footerBrowse}</h2>
           <ul>
+            <li><Link href="/drops">{t.dropsNav}</Link></li>
             <li><Link href="/deals">{t.deals}</Link></li>
             {ACTIVE_DEPARTMENTS.map((g) => (
               <li key={g.slug}><Link href={`/c/${g.slug}`}>{g[lang]}</Link></li>
@@ -30,6 +31,7 @@ export default function Footer({ lang }: { lang: Lang }) {
             <li><Link href="/shops">{t.shopsDir}</Link></li>
             <li><Link href="/about">{t.about}</Link></li>
             <li><Link href="/saved">{t.saved}</Link></li>
+            <li><Link href="/alerts">{t.alertsNav}</Link></li>
           </ul>
         </nav>
       </div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Pic from "./Pic";
 import Flap from "./Flap";
-import { dict, tk, type Lang } from "@/lib/i18n";
+import { dict, digits, tk, type Lang } from "@/lib/i18n";
 import { cleanTitle, itemHref } from "@/lib/format";
 import type { Item } from "@/lib/data";
 
@@ -12,7 +12,23 @@ import type { Item } from "@/lib/data";
  * Pauses automatically on hover, focus, drag/touch, arrow clicks, or reduced-motion settings,
  * plus an explicit Pause/Play toggle in the header controls.
  */
-export default function Deck({ items, lang, kind, title, note }: { items: Item[]; lang: Lang; kind: "drops" | "deals"; title: string; note: string }) {
+export default function Deck({
+  items,
+  lang,
+  kind,
+  title,
+  note,
+  total,
+  seeAllHref,
+}: {
+  items: Item[];
+  lang: Lang;
+  kind: "drops" | "drops7" | "deals";
+  title: string;
+  note: string;
+  total?: number;
+  seeAllHref?: string;
+}) {
   const t = dict(lang);
   const deck = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
@@ -157,11 +173,17 @@ export default function Deck({ items, lang, kind, title, note }: { items: Item[]
   }, [canLoop, period]);
 
   if (!items.length) return null;
+  const countStr = total != null && total > 0 ? digits(total.toLocaleString("en-IN"), lang) : null;
+  const seeAllLabel = countStr ? (kind === "deals" ? t.seeAllDeals(countStr) : t.seeAllDrops(countStr)) : null;
+
   return (
     <section aria-labelledby="dropsh" className="reveal">
       <div className="head">
         <div><h2 id="dropsh">{title}</h2><p className="note">{note}</p></div>
         <div className="arrows">
+          {seeAllHref && seeAllLabel && (
+            <Link className="chip small lift" href={seeAllHref}>{seeAllLabel} →</Link>
+          )}
           {canLoop && (
             <button
               className="arrow lift deck-toggle"
@@ -209,7 +231,10 @@ export default function Deck({ items, lang, kind, title, note }: { items: Item[]
         {track.map((it, idx) => {
           const isClone = canLoop && idx >= items.length;
           const name = cleanTitle(it.name);
-          const was = kind === "drops" ? it.bestPrice + (it.dropAmt ?? 0) : it.bestWas ?? it.bestPrice + (it.saving ?? 0);
+          const was =
+            kind === "drops" ? it.bestPrice + (it.dropAmt ?? 0) :
+            kind === "drops7" ? it.bestPrice + (it.drop7Amt ?? 0) :
+            it.bestWas ?? it.bestPrice + (it.saving ?? 0);
           const off = was - it.bestPrice;
           return (
             <Link
@@ -225,7 +250,11 @@ export default function Deck({ items, lang, kind, title, note }: { items: Item[]
               <span><span className="brand">{it.brand}</span><br /><span className="name">{name}</span></span>
               <span className="now"><Flap value={it.bestPrice} lang={lang} /><span className="was">{tk(was, lang)}</span></span>
               <span className="less">
-                {kind === "drops" ? t.less(tk(off, lang), it.bestShopName) : t.saveLabel(tk(off, lang), it.bestShopName)}
+                {kind === "drops"
+                  ? t.less(tk(off, lang), it.bestShopName)
+                  : kind === "drops7"
+                  ? t.lessWeek(tk(off, lang), it.bestShopName)
+                  : t.saveLabel(tk(off, lang), it.bestShopName)}
               </span>
             </Link>
           );

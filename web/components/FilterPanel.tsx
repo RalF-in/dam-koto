@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Form from "next/form";
 import { dict, digits, tk, type Lang } from "@/lib/i18n";
-import type { DealSort, Facets, Filters, Sort } from "@/lib/data";
+import type { DealSort, DropWindow, Facets, Filters, Sort } from "@/lib/data";
 import AutoSubmit from "./AutoSubmit";
 import FacetSearchList from "./FacetSearchList";
 import FilterDrawer from "./FilterDrawer";
@@ -15,6 +15,7 @@ export type ListState = Filters & {
   type?: string;
   g?: string;
   real?: boolean;
+  window?: DropWindow;
 };
 
 export type SubNavLink = { href: string; label: string; count?: number; active: boolean };
@@ -32,12 +33,14 @@ export function listHref(
   st: ListState,
   change: Partial<ListState> & { page?: number } = {},
   defaultSort: AnySort = "price",
+  defaultWindow?: DropWindow,
 ) {
   const s = { ...st, ...change };
   const u = new URLSearchParams();
   if (s.q) u.set("q", s.q);
   if (s.g) u.set("g", s.g);
   if (s.type) u.set("type", s.type);
+  if (s.window && s.window !== defaultWindow) u.set("window", s.window);
   if (s.sort && s.sort !== defaultSort) u.set("sort", s.sort);
   for (const x of s.shops ?? []) u.append("shop", x);
   if (s.brand) u.set("brand", s.brand);
@@ -65,6 +68,7 @@ export default function FilterPanel({
   facets,
   withRelevance,
   defaultSort,
+  defaultWindow,
   mode = "items",
   subNav,
   children,
@@ -75,19 +79,22 @@ export default function FilterPanel({
   facets: Facets;
   withRelevance?: boolean;
   defaultSort: AnySort;
-  mode?: "items" | "deals";
+  defaultWindow?: DropWindow;
+  mode?: "items" | "deals" | "drops";
   subNav?: SubNavConfig;
   children: React.ReactNode;
 }) {
   const t = dict(lang);
   const sorts: [AnySort, string][] = mode === "deals"
     ? [["real", t.sortReal], ["off", t.sortOff], ["price", t.sortPrice], ["price_desc", t.sortPriceDesc]]
+    : mode === "drops"
+    ? [["drop_pct", t.sortDropPct], ["drop_amt", t.sortDropAmt], ["price", t.sortPrice], ["price_desc", t.sortPriceDesc], ["unit", t.sortUnit]]
     : [
         ...(withRelevance ? [["relevance", t.sortRelevance] as [Sort, string]] : [["relevance", t.sortPopular] as [Sort, string]]),
         ["price", t.sortPrice], ["price_desc", t.sortPriceDesc], ["unit", t.sortUnit], ["saving", t.sortSaving], ["off", t.sortOff],
       ];
 
-  const href = (c: Partial<ListState>) => listHref(path, st, c, defaultSort);
+  const href = (c: Partial<ListState>) => listHref(path, st, c, defaultSort, defaultWindow);
   const brandName = facets.brands.find((b) => b.key === st.brand)?.name ?? st.brand;
   const chips: [string, string][] = [
     ...(st.shops ?? []).map((s) => [facets.shops.find((x) => x.slug === s)?.name ?? s, href({ shops: st.shops!.filter((x) => x !== s) })] as [string, string]),
@@ -96,18 +103,19 @@ export default function FilterPanel({
     ...(st.max ? [[`≤ ${tk(st.max, lang)}`, href({ max: undefined })] as [string, string]] : []),
     ...(mode === "items" && st.sale ? [[t.onSale, href({ sale: false })] as [string, string]] : []),
     ...(mode === "items" && st.stock ? [[t.inStock, href({ stock: false })] as [string, string]] : []),
-    ...(mode === "items" && st.multi ? [[t.multi, href({ multi: false })] as [string, string]] : []),
-    ...(mode === "items" && st.only ? [[t.onlyOne, href({ only: false })] as [string, string]] : []),
+    ...((mode === "items" || mode === "drops") && st.multi ? [[t.multi, href({ multi: false })] as [string, string]] : []),
+    ...((mode === "items" || mode === "drops") && st.only ? [[t.onlyOne, href({ only: false })] as [string, string]] : []),
     ...(mode === "deals" && st.real ? [[t.hideSuspect, href({ real: false })] as [string, string]] : []),
   ];
   const active = chips.length;
-  const clearHref = listHref(path, { sort: st.sort, multi: false, q: st.q, g: st.g, type: st.type }, {}, defaultSort);
+  const clearHref = listHref(path, { sort: st.sort, window: st.window, multi: false, q: st.q, g: st.g, type: st.type }, {}, defaultSort, defaultWindow);
 
   const hidden = (
     <>
       {st.q && <input type="hidden" name="q" value={st.q} />}
       {st.g && <input type="hidden" name="g" value={st.g} />}
       {st.type && <input type="hidden" name="type" value={st.type} />}
+      {st.window && st.window !== defaultWindow && <input type="hidden" name="window" value={st.window} />}
       {st.sort !== defaultSort && <input type="hidden" name="sort" value={st.sort} />}
     </>
   );
@@ -152,21 +160,21 @@ export default function FilterPanel({
       )}
       <Form className="fgroup" action={path}>
         {hidden}
-        {mode === "items" ? (
-          <>
-            <fieldset className="fchecks">
-              <label className="check"><input type="checkbox" name="stock" value="1" defaultChecked={st.stock} /><span>{t.inStock}</span></label>
-              <label className="check"><input type="checkbox" name="sale" value="1" defaultChecked={st.sale} /><span>{t.onSale}</span></label>
-            </fieldset>
-            <fieldset>
-              <legend>{t.whereSold}</legend>
-              <div className="fchecks">
-                <label className="check"><input type="radio" name="sold" value="" defaultChecked={!st.multi && !st.only} /><span>{t.anyShops}</span></label>
-                <label className="check"><input type="radio" name="sold" value="multi" defaultChecked={st.multi} /><span>{t.multi}</span></label>
-                <label className="check"><input type="radio" name="sold" value="only" defaultChecked={st.only} /><span>{t.onlyOne}</span></label>
-              </div>
-            </fieldset>
-          </>
+        {mode === "items" && (
+          <fieldset className="fchecks">
+            <label className="check"><input type="checkbox" name="stock" value="1" defaultChecked={st.stock} /><span>{t.inStock}</span></label>
+            <label className="check"><input type="checkbox" name="sale" value="1" defaultChecked={st.sale} /><span>{t.onSale}</span></label>
+          </fieldset>
+        )}
+        {(mode === "items" || mode === "drops") ? (
+          <fieldset>
+            <legend>{t.whereSold}</legend>
+            <div className="fchecks">
+              <label className="check"><input type="radio" name="sold" value="" defaultChecked={!st.multi && !st.only} /><span>{t.anyShops}</span></label>
+              <label className="check"><input type="radio" name="sold" value="multi" defaultChecked={st.multi} /><span>{t.multi}</span></label>
+              <label className="check"><input type="radio" name="sold" value="only" defaultChecked={st.only} /><span>{t.onlyOne}</span></label>
+            </div>
+          </fieldset>
         ) : (
           <fieldset className="fchecks">
             <label className="check"><input type="checkbox" name="real" value="1" defaultChecked={st.real} /><span>{t.hideSuspect}</span></label>
@@ -249,6 +257,15 @@ export default function FilterPanel({
                 {t.multi}
               </Link>
             </>
+          ) : mode === "drops" ? (
+            <>
+              <Link className="chip small lift qpill-desk-hide" href={href({ multi: !st.multi, only: false })} aria-pressed={Boolean(st.multi)} scroll={false}>
+                {t.multi}
+              </Link>
+              <Link className="chip small lift qpill-desk-hide" href={href({ only: !st.only, multi: false })} aria-pressed={Boolean(st.only)} scroll={false}>
+                {t.onlyOne}
+              </Link>
+            </>
           ) : (
             <Link className="chip small lift qpill-desk-hide" href={href({ real: !st.real })} aria-pressed={Boolean(st.real)} scroll={false}>
               {t.hideSuspect}
@@ -259,6 +276,7 @@ export default function FilterPanel({
             {st.q && <input type="hidden" name="q" value={st.q} />}
             {st.g && <input type="hidden" name="g" value={st.g} />}
             {st.type && <input type="hidden" name="type" value={st.type} />}
+            {st.window && st.window !== defaultWindow && <input type="hidden" name="window" value={st.window} />}
             {(st.shops ?? []).map((s) => <input key={s} type="hidden" name="shop" value={s} />)}
             {st.brand && <input type="hidden" name="brand" value={st.brand} />}
             {st.min && <input type="hidden" name="min" value={st.min} />}

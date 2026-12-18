@@ -55,6 +55,7 @@ export default function Header({ lang }: { lang: Lang }) {
     document.addEventListener("keydown", key);
     const bar = document.getElementById("bar");
     bar?.classList.remove("hide");
+    document.documentElement.classList.remove("bar-hidden");
     const menu = document.getElementById("menu");
     if (bar && menu) menu.style.setProperty("--menu-top", Math.max(0, bar.getBoundingClientRect().bottom) + 8 + "px");
     return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
@@ -117,6 +118,7 @@ export default function Header({ lang }: { lang: Lang }) {
         {isHome && <span lang="bn">দাম কত</span>}
       </Link>
       <nav className="desknav" aria-label={t.browse}>
+        <Link href="/drops" aria-current={path === "/drops" ? "page" : undefined}>{t.dropsNav}</Link>
         <Link href="/deals" aria-current={path === "/deals" ? "page" : undefined}>{t.deals}</Link>
         {ACTIVE_DEPARTMENTS.map((g) => (
           <Link key={g.slug} href={`/c/${g.slug}`} aria-current={activeDept === g.slug ? "page" : undefined}>{g[lang]}</Link>
@@ -146,6 +148,7 @@ export default function Header({ lang }: { lang: Lang }) {
         <div className="grp">
           <h2>{t.browse}</h2>
           <div className="catlist">
+            <Link className="chip lift" href="/drops" aria-current={path === "/drops" ? "page" : undefined}>{t.dropsNav}</Link>
             <Link className="chip lift" href="/deals" aria-current={path === "/deals" ? "page" : undefined}>{t.deals}</Link>
             {ACTIVE_DEPARTMENTS.map((g) => (
               <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-current={activeDept === g.slug ? "page" : undefined}>
@@ -153,6 +156,7 @@ export default function Header({ lang }: { lang: Lang }) {
               </Link>
             ))}
             <Link className="chip lift" href="/saved" aria-current={path === "/saved" ? "page" : undefined}>{t.saved}</Link>
+            <Link className="chip lift" href="/alerts" aria-current={path === "/alerts" ? "page" : undefined}>{t.alertsNav}</Link>
             <Link className="chip lift" href="/shops" aria-current={path === "/shops" ? "page" : undefined}>{t.shopsDir}</Link>
             <Link className="chip lift" href="/about" aria-current={path === "/about" ? "page" : undefined}>{t.about}</Link>
           </div>

@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install rapidfuzz "psycopg[binary]"
+      - run: pip install requests rapidfuzz "psycopg[binary]"
       - name: Match products (also refreshes the site views when it finishes)
         # Own time limit, so a slow match can never cost tonight's site refresh.
         timeout-minutes: 60
@@ -55,6 +55,18 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/refresh_site.sql
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Send price-drop alerts
+        if: ${{ always() }}
+        timeout-minutes: 10
+        run: python scrapers/notify.py
+        env:
+          PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
+          SITE_URL: ${{ secrets.SITE_URL }}
   health:
     needs: [crawl, match]
     if: ${{ always() }}

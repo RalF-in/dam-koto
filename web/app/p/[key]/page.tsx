@@ -16,6 +16,7 @@ import ReportBox from "@/components/ReportBox";
 import BudgetBox from "@/components/BudgetBox";
 import SaveButton from "@/components/SaveButton";
 import ShareButton from "@/components/ShareButton";
+import TrackButton from "@/components/TrackButton";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ key: string }>; searchParams: Promise<{ budget?: string }> };
@@ -113,6 +114,20 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </p>
             <div className="p-actions">
               <SaveButton lang={lang} item={{ key: item.key, name: title, brand: item.brand, image: item.image, price: item.bestPrice, shop: item.bestShopName, href }} />
+              <TrackButton
+                lang={lang}
+                item={{
+                  key: item.key,
+                  name: title,
+                  brand: item.brand,
+                  image: item.image,
+                  bestPrice: item.bestPrice,
+                  bestShopName: item.bestShopName,
+                  anyStock: item.anyStock,
+                  low30: tracked >= 7 ? low30 : null,
+                  href,
+                }}
+              />
               <ShareButton title={title} lang={lang} />
             </div>
           </div>

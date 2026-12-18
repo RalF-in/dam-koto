@@ -132,9 +132,11 @@ h1,h2,h3{font-weight:600}
 .bgs [data-bg=paper]{background:repeating-linear-gradient(0deg,var(--color-paper) 0 9px,color-mix(in srgb,var(--gold) 18%,var(--color-paper)) 9px 10px)}
 .bgs [data-bg=plain]{background:var(--color-paper)}
 
-/* top bar: floating glass pill */
+/* top bar: floating glass pill (hides on scroll down, returns on scroll up across mobile & desktop) */
+html{scroll-padding-top:84px}
 .bar{top:8px;margin:8px var(--space-sm) 0;height:58px;border-radius:999px;padding:0 var(--space-xs) 0 var(--space-sm);border:1px solid var(--color-edge);box-shadow:var(--raise)}
-.bar.hide{transform:translateY(calc(-100% - 16px))}
+.bar.hide{transform:translateY(calc(-100% - 20px))}
+.bar:focus-within,.bar:has(.menu.open){transform:none}
 .mark{font-family:var(--font-body);text-transform:none;gap:var(--space-xs);flex:none;z-index:1}
 .mark span{margin-left:0;font-size:12px;align-self:flex-end;margin-bottom:9px}
 .wordlogo{display:block;height:44px;width:auto;flex:none}
@@ -425,16 +427,17 @@ dialog.fdrawer::backdrop{background:oklch(18% 0.008 60 / .5);-webkit-backdrop-fi
 .about-card h2{font-family:var(--font-serif);font-size:1.5rem}
 .about-card p{font-size:.9375rem;line-height:1.55;color:var(--color-muted)}
 
-@media (prefers-reduced-motion:reduce){.bgx *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bgx *{animation:none!important}.bar,.browse-side{transition:none!important}}
+.still-pref .bar,.still-pref .browse-side{transition:none}
 
 /* ---------- desktop (>=1024px) ---------- */
 .desknav{display:none}
 @media (min-width:1024px){
+  html{scroll-padding-top:136px}
   .app{max-width:1240px;padding:0 var(--space-lg)}
   :root{--gutter:32px;--thumb:82px}
-  /* pinned two-row top bar */
+  /* two-row top bar: hides on scroll down, returns on scroll up */
   .bar{height:auto;flex-wrap:wrap;row-gap:0;margin:12px 0 0;padding:10px var(--space-sm) 4px var(--space-md);gap:var(--space-sm);border-radius:28px}
-  .bar.hide{transform:none}
   .mark{margin-right:auto}
   .desknav{display:flex;order:10;flex-basis:100%;justify-content:center;flex-wrap:wrap;gap:4px;padding:6px 0 4px;margin-top:8px;border-top:var(--rule)}
   .desknav a{flex:none;white-space:nowrap;padding:7px 14px;border-radius:999px;text-decoration:none;color:var(--color-ink);font-size:.9375rem;transition:background var(--dur-short) var(--ease-out)}
@@ -458,7 +461,8 @@ dialog.fdrawer::backdrop{background:oklch(18% 0.008 60 / .5);-webkit-backdrop-fi
 
   /* browse layout with sticky left filter sidebar */
   .browse-shell{grid-template-columns:260px minmax(0,1fr);gap:var(--space-lg);padding:var(--space-md) var(--gutter) 0;align-items:start}
-  .browse-side{display:block;position:sticky;top:128px;max-height:calc(100dvh - 148px);overflow-y:auto;padding:var(--space-md);overscroll-behavior:contain}
+  .browse-side{display:block;position:sticky;top:128px;max-height:calc(100dvh - 148px);overflow-y:auto;padding:var(--space-md);overscroll-behavior:contain;transition:top 260ms var(--ease-out)}
+  html.bar-hidden .browse-side{top:20px;max-height:calc(100dvh - 40px)}
   .browse-main .results,.browse-main .fchips,.browse-main .pager,.browse-main .notice{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
   .browse-main .quickpills{padding-left:0;padding-right:0}
   .quickpills .drawer-trigger,.quickpills .qpill-desk-hide{display:none}
