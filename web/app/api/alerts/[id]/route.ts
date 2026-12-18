@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { getItemsByKeys } from "@/lib/data";
+import { getItemsByKeysMap } from "@/lib/data";
 import { parseTargetPrice } from "@/lib/alerts";
 import { getVerifiedCookieEmail } from "@/lib/alerts-db";
 
@@ -85,7 +85,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return Response.json({ ok: false, error: "nothing_to_update" }, { status: 400 });
     }
 
-    const items = await getItemsByKeys([auth.itemKey]);
+    const items = await getItemsByKeysMap([auth.itemKey]);
     const live = items[auth.itemKey];
 
     const updated = await q<{

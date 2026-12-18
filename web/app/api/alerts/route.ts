@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { getItemsByKeys } from "@/lib/data";
+import { getItemsByKeysMap } from "@/lib/data";
 import {
   MAX_ALERTS_PER_EMAIL,
   MAX_TOTAL_ALERTS,
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
   const lang = body.lang === "bn" ? "bn" : "en";
 
   try {
-    const found = await getItemsByKeys([rawKey]);
+    const found = await getItemsByKeysMap([rawKey]);
     const item = found[rawKey];
     if (!item) {
       return Response.json({ ok: false, error: "not_found" }, { status: 404 });
