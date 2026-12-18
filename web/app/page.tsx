@@ -18,12 +18,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
   const query = q.trim();
 
   const [drops, shops, typeCounts, shopList, res] = await Promise.all([
-    query ? Promise.resolve({ items: [], kind: "drops" as const }) : getDrops(8),
+    query ? Promise.resolve({ items: [], total: 0, kind: "drops" as const }) : getDrops(10),
     getShopCount(),
     query ? Promise.resolve({}) : getTypeCounts(),
     query ? Promise.resolve([]) : getShops(),
     searchItems({ q: query, multi: !query, sort: query ? "relevance" : "saving", limit: query ? 12 : 6 }),
   ]);
+
+  const deckTitle = drops.kind === "drops" ? t.drops : drops.kind === "drops7" ? t.drops7 : t.dropsNone;
+  const deckHref = drops.kind === "deals" ? "/deals" : drops.kind === "drops7" ? "/drops?window=7d" : "/drops";
 
   return (
     <main>
@@ -39,8 +42,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
           items={drops.items}
           lang={lang}
           kind={drops.kind}
-          title={drops.kind === "drops" ? t.drops : t.dropsNone}
+          title={deckTitle}
           note={t.across(shops)}
+          total={drops.total}
+          seeAllHref={deckHref}
         />
       )}
 
@@ -48,7 +53,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
       <section aria-labelledby="rtitle" className="reveal in" id="list">
         <div className="head" style={{ paddingTop: "var(--space-md)" }}>
           <div>
-            <h2 id="rtitle">{query ? t.results(query) : t.all}</h2>
+            <h2 id="rtitle">{query ? t.results(query) : t.compareHome}</h2>
             <p className="note">{query ? t.nResults(digits(res.total.toLocaleString("en-IN"), lang)) : t.multi}</p>
           </div>
         </div>
@@ -57,11 +62,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
           lang={lang}
           empty={<><p>{t.none1(query)}</p><p>{t.none2}</p></>}
         />
-        {res.total > res.items.length && (
+        {query ? (
+          res.total > res.items.length && (
+            <ul className="results">
+              <li className="more">
+                <Link className="chip lift" href={`/search?q=${encodeURIComponent(query)}`}>
+                  {t.showall(digits(res.total.toLocaleString("en-IN"), lang))}
+                </Link>
+              </li>
+            </ul>
+          )
+        ) : (
           <ul className="results">
-            <li className="more">
-              <Link className="chip lift" href={query ? `/search?q=${encodeURIComponent(query)}` : "/c/all?multi=1"}>
-                {t.showall(digits(res.total.toLocaleString("en-IN"), lang))}
+            <li className="more more-links">
+              {res.total > res.items.length && (
+                <Link className="chip lift" href="/c/all?multi=1">
+                  {t.showCompared(digits(res.total.toLocaleString("en-IN"), lang))}
+                </Link>
+              )}
+              <Link className="chip lift" href="/c/all">
+                {t.browseAll} →
               </Link>
             </li>
           </ul>

@@ -26,6 +26,12 @@ export type Item = {
   shopCount: number;
   anyStock: boolean;
   dropAmt: number | null;
+  drop7Amt: number | null;
+  dropPct: number | null;
+  drop7Pct: number | null;
+  isLow30: boolean;
+  drop30Amt: number | null;
+  drop30Pct: number | null;
   saving: number | null;
   low30: number | null;
   daysTracked: number;
@@ -35,7 +41,8 @@ export type Item = {
 const num = (v: unknown) => (v == null ? null : Number(v));
 
 const ITEM_COLS = `i.key, i.name, i.brand, i.ptype, i.size_value, i.size_unit, i.best_shop, s.name best_shop_name,
-  i.best_price, i.best_was, i.image_url, i.shop_count, i.any_stock, i.drop_amt, i.saving, i.low30, i.days_tracked, i.per_unit`;
+  i.best_price, i.best_was, i.image_url, i.shop_count, i.any_stock, i.drop_amt, i.drop7_amt, i.drop_pct, i.drop7_pct,
+  i.is_low30, i.drop30_amt, i.drop30_pct, i.saving, i.low30, i.days_tracked, i.per_unit`;
 
 function toItem(r: Record<string, unknown>): Item {
   return {
@@ -53,6 +60,12 @@ function toItem(r: Record<string, unknown>): Item {
     shopCount: Number(r.shop_count),
     anyStock: Boolean(r.any_stock),
     dropAmt: num(r.drop_amt),
+    drop7Amt: num(r.drop7_amt),
+    dropPct: num(r.drop_pct),
+    drop7Pct: num(r.drop7_pct),
+    isLow30: Boolean(r.is_low30),
+    drop30Amt: num(r.drop30_amt),
+    drop30Pct: num(r.drop30_pct),
     saving: num(r.saving),
     low30: num(r.low30),
     daysTracked: Number(r.days_tracked ?? 0),
@@ -143,8 +156,9 @@ export async function getItemsByKeys(keys: string[]): Promise<Item[]> {
   return rows.map(toItem);
 }
 
-export type Sort = "relevance" | "price" | "price_desc" | "unit" | "saving" | "off";
-export const SORTS: Sort[] = ["relevance", "price", "price_desc", "unit", "saving", "off"];
+export type DropWindow = "today" | "7d" | "low30";
+export type Sort = "relevance" | "price" | "price_desc" | "unit" | "saving" | "off" | "drop_pct" | "drop_amt";
+export const SORTS: Sort[] = ["relevance", "price", "price_desc", "unit", "saving", "off", "drop_pct", "drop_amt"];
 
 export type Filters = {
   shops?: string[]; // sold at any of these shops
@@ -161,6 +175,7 @@ export type SearchArgs = Filters & {
   type?: string;
   multi?: boolean; // sold by more than one shop
   only?: boolean; // sold by exactly one shop (with a shop filter: only at that shop)
+  dropWindow?: DropWindow;
   sort?: Sort;
   page?: number;
   limit?: number;
@@ -180,6 +195,9 @@ function build(a: SearchArgs, omit?: "shops" | "brand"): Built {
   else if (a.group) where.push(`i.ptype = any(${p(typesIn(a.group))})`);
   if (a.multi) where.push("i.shop_count > 1");
   else if (a.only) where.push("i.shop_count = 1");
+  if (a.dropWindow === "today") where.push("i.drop_amt > 0", "i.any_stock");
+  else if (a.dropWindow === "7d") where.push("i.drop7_amt > 0", "i.any_stock");
+  else if (a.dropWindow === "low30") where.push("i.is_low30", "i.any_stock");
   const shopF = a.shops?.length && omit !== "shops";
   if (shopF) where.push(`i.shops && ${p(a.shops)}::text[]`);
   if (a.brand && omit !== "brand") where.push(`i.brand_key = ${p(a.brand)}`);
@@ -212,12 +230,16 @@ export async function searchItems(a: SearchArgs): Promise<{ items: Item[]; total
   }
   const score = scores.length ? scores.join(" + ") : "0";
   const sort = a.sort ?? (tokens.length ? "relevance" : "price");
+  const dropPctCol = a.dropWindow === "7d" ? "i.drop7_pct" : a.dropWindow === "low30" ? "i.drop30_pct" : "i.drop_pct";
+  const dropAmtCol = a.dropWindow === "7d" ? "i.drop7_amt" : a.dropWindow === "low30" ? "i.drop30_amt" : "i.drop_amt";
   const order =
     sort === "price" ? "i.any_stock desc, i.best_price asc" :
     sort === "price_desc" ? "i.any_stock desc, i.best_price desc" :
     sort === "unit" ? "i.any_stock desc, i.per_unit asc nulls last, i.best_price" :
     sort === "saving" ? "i.saving desc nulls last, i.best_price" :
     sort === "off" ? "i.off_pct desc nulls last, i.saving desc nulls last" :
+    sort === "drop_pct" ? `${dropPctCol} desc nulls last, ${dropAmtCol} desc nulls last, i.best_price asc` :
+    sort === "drop_amt" ? `${dropAmtCol} desc nulls last, ${dropPctCol} desc nulls last, i.best_price asc` :
     tokens.length ? "score desc, i.any_stock desc, i.shop_count desc, i.best_price asc" :
     "i.any_stock desc, i.shop_count desc, i.saving desc nulls last";
   const limit = Math.min(a.limit ?? 24, 60);
@@ -309,23 +331,78 @@ function balanceByDepartment(items: Item[], limit: number): Item[] {
   return out;
 }
 
-/** "Dropped today": biggest drops since the previous check, balanced across departments; falls back to biggest discounts. */
-export async function getDrops(limit = 8): Promise<{ items: Item[]; kind: "drops" | "deals" }> {
+/** "Dropped today": biggest drops since the previous check, balanced across departments; falls back to 7d drops, then discounts. */
+export async function getDrops(limit = 10): Promise<{ items: Item[]; total: number; kind: "drops" | "drops7" | "deals" }> {
   const fetchLimit = limit * 4;
   const drops = await q(
-    `select ${ITEM_COLS} from site_item i join shops s on s.slug = i.best_shop
+    `select ${ITEM_COLS}, count(*) over() total from site_item i join shops s on s.slug = i.best_shop
      where i.drop_amt > 0 and i.any_stock and i.ptype <> 'nonbeauty'
-     order by ${NO_IMG}, i.drop_amt::float / (i.best_price + i.drop_amt) desc, i.drop_amt desc limit $1`,
+     order by ${NO_IMG}, i.drop_pct desc nulls last, i.drop_amt desc limit $1`,
     [fetchLimit],
   );
-  if (drops.length >= 3) return { items: balanceByDepartment(drops.map(toItem), limit), kind: "drops" };
+  if (drops.length >= 3) {
+    return { items: balanceByDepartment(drops.map(toItem), limit), total: Number(drops[0]?.total ?? 0), kind: "drops" };
+  }
+  const drops7 = await q(
+    `select ${ITEM_COLS}, count(*) over() total from site_item i join shops s on s.slug = i.best_shop
+     where i.drop7_amt > 0 and i.any_stock and i.ptype <> 'nonbeauty'
+     order by ${NO_IMG}, i.drop7_pct desc nulls last, i.drop7_amt desc limit $1`,
+    [fetchLimit],
+  );
+  if (drops7.length >= 3) {
+    return { items: balanceByDepartment(drops7.map(toItem), limit), total: Number(drops7[0]?.total ?? 0), kind: "drops7" };
+  }
   const deals = await q(
-    `select ${ITEM_COLS} from site_item i join shops s on s.slug = i.best_shop
+    `select ${ITEM_COLS}, count(*) over() total from site_item i join shops s on s.slug = i.best_shop
      where i.saving > 0 and i.any_stock and i.ptype <> 'nonbeauty' and i.shop_count > 1
      order by ${NO_IMG}, i.saving::float / (i.best_price + i.saving) desc, i.saving desc limit $1`,
     [fetchLimit],
   );
-  return { items: balanceByDepartment(deals.map(toItem), limit), kind: "deals" };
+  if (deals.length) {
+    return { items: balanceByDepartment(deals.map(toItem), limit), total: Number(deals[0]?.total ?? 0), kind: "deals" };
+  }
+  if (drops7.length) {
+    return { items: balanceByDepartment(drops7.map(toItem), limit), total: Number(drops7[0]?.total ?? 0), kind: "drops7" };
+  }
+  return { items: balanceByDepartment(drops.map(toItem), limit), total: Number(drops[0]?.total ?? 0), kind: "drops" };
+}
+
+export const getDropCounts = cache(async (): Promise<{ today: number; d7: number; low30: number }> => {
+  const r = await q<{ today: string; d7: string; low30: string }>(
+    `select count(*) filter (where drop_amt > 0 and any_stock) today,
+            count(*) filter (where drop7_amt > 0 and any_stock) d7,
+            count(*) filter (where is_low30 and any_stock) low30
+     from site_item where ptype <> 'nonbeauty'`,
+  );
+  return {
+    today: Number(r[0]?.today ?? 0),
+    d7: Number(r[0]?.d7 ?? 0),
+    low30: Number(r[0]?.low30 ?? 0),
+  };
+});
+
+/** Resolves a batch of saved/alert keys (including l<id> keys that later merged into p<id>) to live Items. */
+export async function getItemsByKeysMap(keys: string[]): Promise<Record<string, Item>> {
+  const clean = [...new Set(keys.filter((k) => /^[pl]\d{1,15}$/.test(k)))].slice(0, 50);
+  if (!clean.length) return {};
+  const rows = await q(
+    `with req as (
+       select k as req_key from unnest($1::text[]) k
+     ), resolved as (
+       select r.req_key,
+              coalesce(case when r.req_key like 'l%' then 'p' || m.product_id end, r.req_key) as cur_key
+       from req r
+       left join matches m on r.req_key like 'l%' and m.listing_id = substring(r.req_key from 2)::bigint
+     )
+     select res.req_key, ${ITEM_COLS}
+     from resolved res
+     join site_item i on i.key = res.cur_key
+     join shops s on s.slug = i.best_shop`,
+    [clean],
+  );
+  const out: Record<string, Item> = {};
+  for (const r of rows) out[String(r.req_key)] = toItem(r);
+  return out;
 }
 
 export type Deal = Item & {

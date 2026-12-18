@@ -11,6 +11,7 @@ export default function CatChips({ lang, current, className = "" }: { lang: Lang
       {ACTIVE_DEPARTMENTS.map((g) => (
         <Link key={g.slug} className="chip lift" href={`/c/${g.slug}`} aria-pressed={dept === g.slug}>{g[lang]}</Link>
       ))}
+      <Link className="chip lift" href="/drops" aria-pressed={current === "drops"}>{t.dropsNav}</Link>
       <Link className="chip lift" href="/deals" aria-pressed={current === "deals"}>{t.deals}</Link>
     </nav>
   );

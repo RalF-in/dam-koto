@@ -19,3 +19,14 @@ jobs:
         env:
           PYTHONPATH: scrapers
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Send price-drop alerts
+        timeout-minutes: 10
+        run: python scrapers/notify.py
+        env:
+          PYTHONPATH: scrapers
+          PYTHONUNBUFFERED: "1"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
+          SITE_URL: ${{ secrets.SITE_URL }}

@@ -1,5 +1,15 @@
 /** Saved products live in this browser only (localStorage), so no account is needed. */
-export type Saved = { key: string; name: string; brand: string | null; image: string | null; price: number; shop: string; href: string; at: number };
+export type Saved = {
+  key: string;
+  name: string;
+  brand: string | null;
+  image: string | null;
+  price: number;
+  shop: string;
+  href: string;
+  at: number;
+  target?: number | null;
+};
 
 const KEY = "dk-saved";
 const EVT = "dk-saved";
@@ -19,6 +29,30 @@ export function toggleSaved(s: Omit<Saved, "at">): boolean {
   const has = list.some((x) => x.key === s.key);
   write(has ? list.filter((x) => x.key !== s.key) : [{ ...s, at: Date.now() }, ...list]);
   return !has;
+}
+
+/** Inserts or updates a saved product without toggling it off (used when setting a price alert). */
+export function upsertSaved(s: Omit<Saved, "at">) {
+  const list = readSaved();
+  const idx = list.findIndex((x) => x.key === s.key);
+  if (idx >= 0) {
+    const prev = list[idx];
+    const next = [...list];
+    next[idx] = {
+      ...prev,
+      ...s,
+      target: s.target !== undefined ? s.target : prev.target ?? null,
+    };
+    write(next);
+    return;
+  }
+  write([{ ...s, at: Date.now() }, ...list]);
+}
+
+export function setSavedTarget(key: string, target: number | null) {
+  const list = readSaved();
+  const next = list.map((x) => (x.key === key ? { ...x, target } : x));
+  write(next);
 }
 
 export function removeSaved(key: string) { write(readSaved().filter((x) => x.key !== key)); }
