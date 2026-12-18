@@ -10,6 +10,7 @@ import {
   subscribeDeliveryPref,
   writeDeliveryPref,
 } from "@/lib/prefs";
+import { trackShopClick } from "@/lib/track";
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -110,7 +111,7 @@ export default function Compare({
             <b>{win.offer.shopName}</b>
             {opt.area === "shop" ? t.noDel : opt.pay === "cod" ? t.cod : t.online}
           </div>
-          <a className="chip primary lift receipt-cta" href={win.offer.url} target="_blank" rel="noopener nofollow">
+          <a className="chip primary lift receipt-cta" href={win.offer.url} target="_blank" rel="noopener nofollow" onClick={() => trackShopClick(win.offer.shop)}>
             {t.buyAt(win.offer.shopName)} ↗
           </a>
           <div className="badges">
@@ -194,7 +195,7 @@ export default function Compare({
                       {isWin && multi ? t.saves(tk(ranked.at(-1)!.total - r.total, lang)) : isWin ? t.only : `+${tk(r.total - win.total, lang)}`}
                     </small>
                   </span>
-                  <a className="go-btn lift" href={o.url} target="_blank" rel="noopener nofollow" aria-label={t.open(o.shopName)}>
+                  <a className="go-btn lift" href={o.url} target="_blank" rel="noopener nofollow" aria-label={t.open(o.shopName)} onClick={() => trackShopClick(o.shop)}>
                     {t.visitShop} ↗
                   </a>
                 </div>
@@ -227,7 +228,7 @@ export default function Compare({
           <b>{win.offer.shopName}</b>
         </span>
         <span className="dt num">{tk(win.total, lang)}</span>
-        <a className="chip primary lift dealbar-cta" href={win.offer.url} target="_blank" rel="noopener nofollow" onClick={() => { try { navigator.vibrate?.(8); } catch {} }}>
+        <a className="chip primary lift dealbar-cta" href={win.offer.url} target="_blank" rel="noopener nofollow" onClick={() => { trackShopClick(win.offer.shop); try { navigator.vibrate?.(8); } catch {} }}>
           <span>{t.buyAt(win.offer.shopName)} ↗</span>
         </a>
       </div>

@@ -143,6 +143,15 @@ export default function AdminConsole({ initial }: { initial: AdminSnapshot }) {
           <strong className="num">{matchCount} matches · {reportCount} reports</strong>
           <span className="note">Showing top 30 of each below</span>
         </div>
+        <div className="glass adm-stat">
+          <span className="note">Outbound shop clicks</span>
+          <strong className="num">{initial.clicks7d.toLocaleString("en-US")} (7d) · {initial.clicks30d.toLocaleString("en-US")} (30d)</strong>
+          <span className="note">
+            {initial.topClickedShops.length > 0
+              ? `Top: ${initial.topClickedShops.slice(0, 3).map((s) => `${s.name} (${s.clicks_7d})`).join(", ")}`
+              : "Counts update anonymously when shoppers open a shop"}
+          </span>
+        </div>
       </section>
 
       {staleShops.length > 0 && (

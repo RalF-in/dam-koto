@@ -32,6 +32,9 @@ export default function Footer({ lang }: { lang: Lang }) {
             <li><Link href="/about">{t.about}</Link></li>
             <li><Link href="/saved">{t.saved}</Link></li>
             <li><Link href="/alerts">{t.alertsNav}</Link></li>
+            <li><Link href="/contact">{t.contactNav}</Link></li>
+            <li><Link href="/privacy">{t.privacyNav}</Link></li>
+            <li><Link href="/terms">{t.termsNav}</Link></li>
           </ul>
         </nav>
       </div>

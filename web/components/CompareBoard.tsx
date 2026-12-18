@@ -13,6 +13,7 @@ import {
   writeDeliveryPref,
 } from "@/lib/prefs";
 import { buzz } from "@/lib/saved";
+import { trackShopClick } from "@/lib/track";
 import { showToast } from "./Toast";
 
 export type CompareItem = {
@@ -144,7 +145,7 @@ export default function CompareBoard({ items, lang }: { items: CompareItem[]; la
               <ol className="cmpshops">
                 {ranked.map((r) => (
                   <li key={r.offer.listingId}>
-                    <a href={r.offer.url} target="_blank" rel="noopener nofollow">
+                    <a href={r.offer.url} target="_blank" rel="noopener nofollow" onClick={() => trackShopClick(r.offer.shop)}>
                       {r.offer.shopName} ↗
                     </a>
                     <span className="num">{tk(r.total, lang)}</span>

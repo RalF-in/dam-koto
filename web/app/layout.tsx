@@ -8,8 +8,10 @@ import Footer from "@/components/Footer";
 import Effects from "@/components/Effects";
 import Backdrop from "@/components/Backdrop";
 import Toast from "@/components/Toast";
+import { siteUrl } from "@/lib/alerts";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: "Dam Koto · দাম কত", template: "%s · Dam Koto" },
   description: "Search a product once and see which shop in Bangladesh is cheapest after delivery.",
   icons: {
@@ -38,6 +40,8 @@ var bg=s.getItem("dk-bg");d.dataset.bg=(bg==="guilloche"||bg==="coins"||bg==="pa
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
+  const cfToken = process.env.CF_BEACON_TOKEN?.trim() ?? "";
+  const validCfToken = /^[a-z0-9]{16,64}$/i.test(cfToken) ? cfToken : null;
   return (
     <html lang={lang} data-contrast="high" data-theme="light" data-bg="guilloche" suppressHydrationWarning>
       <head>
@@ -58,6 +62,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </div>
         <Toast lang={lang} />
         <Suspense fallback={null}><Effects /></Suspense>
+        {validCfToken && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: validCfToken })}
+          />
+        )}
       </body>
     </html>
   );
