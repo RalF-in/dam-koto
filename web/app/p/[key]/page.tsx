@@ -101,54 +101,68 @@ export default async function ProductPage({ params, searchParams }: Props) {
         )}
       </nav>
 
-      <div className="p-head">
-        <PhotoZoom p={{ key: item.key, brand: item.brand, name: title, image: item.image, size }} alt={t.imgAlt(title)} lang={lang} shop={item.bestShopName} />
-        <div>
-          <h1>{title}</h1>
-          <p className="pmeta">
-            {[item.brand, size, offers.length === 1 ? t.onlyAt(offers[0].shopName) : t.soldBy(digits(offers.length, lang))].filter(Boolean).join(", ")}
-            {" · "}
-            <Link href={`/c/${rawGroup}?type=${item.ptype}`}>{typeName(item.ptype, lang)}</Link>
-          </p>
-          <div className="p-actions">
-            <SaveButton lang={lang} item={{ key: item.key, name: title, brand: item.brand, image: item.image, price: item.bestPrice, shop: item.bestShopName, href }} />
-            <ShareButton title={title} lang={lang} />
+      <div className="prod-top">
+        <div className="p-head">
+          <PhotoZoom p={{ key: item.key, brand: item.brand, name: title, image: item.image, size }} alt={t.imgAlt(title)} lang={lang} shop={item.bestShopName} />
+          <div>
+            <h1>{title}</h1>
+            <p className="pmeta">
+              {[item.brand, size, offers.length === 1 ? t.onlyAt(offers[0].shopName) : t.soldBy(digits(offers.length, lang))].filter(Boolean).join(", ")}
+              {" · "}
+              <Link href={`/c/${rawGroup}?type=${item.ptype}`}>{typeName(item.ptype, lang)}</Link>
+            </p>
+            <div className="p-actions">
+              <SaveButton lang={lang} item={{ key: item.key, name: title, brand: item.brand, image: item.image, price: item.bestPrice, shop: item.bestShopName, href }} />
+              <ShareButton title={title} lang={lang} />
+            </div>
           </div>
         </div>
-      </div>
 
-      {!item.anyStock && (
-        <div className="oos-banner" role="status">
-          <p>{t.oosBanner}</p>
-          {similar.length > 0 && (
-            <a className="chip small primary lift" href="#similar">{t.seeSimilar} ↓</a>
+        <div className="prod-buy">
+          {!item.anyStock && (
+            <div className="oos-banner" role="status">
+              <p>{t.oosBanner}</p>
+              {similar.length > 0 && (
+                <a className="chip small primary lift" href="#similar">{t.seeSimilar} ↓</a>
+              )}
+            </div>
           )}
-        </div>
-      )}
 
-      <Compare
-        offers={offers}
-        lang={lang}
-        badge={badge}
-        sizeValue={item.sizeValue}
-        sizeUnit={item.sizeUnit}
-        discountNotes={discountNotes}
-        hasSimilar={canShowSimilar && similar.length > 0}
-      />
+          <Compare
+            offers={offers}
+            lang={lang}
+            badge={badge}
+            sizeValue={item.sizeValue}
+            sizeUnit={item.sizeUnit}
+            discountNotes={discountNotes}
+            hasSimilar={canShowSimilar && similar.length > 0}
+          />
 
-      {notes.length > 0 && (
-        <div className="fake-card" role="note">
-          {notes.map(({ o, n }) => (
-            <p key={o.listingId}>
-              <b>
-                {n!.kind === "raised"
-                  ? t.fakeRaised(o.shopName, tk(n!.from, lang), tk(n!.to, lang), fmtDate(n!.on, lang))
-                  : t.fakeRare(o.shopName, tk(o.was!, lang), digits(n!.days, lang))}
-              </b>
-            </p>
-          ))}
+          {notes.length > 0 && (
+            <div className="fake-card" role="note">
+              {notes.map(({ o, n }) => (
+                <p key={o.listingId}>
+                  <b>
+                    {n!.kind === "raised"
+                      ? t.fakeRaised(o.shopName, tk(n!.from, lang), tk(n!.to, lang), fmtDate(n!.on, lang))
+                      : t.fakeRare(o.shopName, tk(o.was!, lang), digits(n!.days, lang))}
+                  </b>
+                </p>
+              ))}
+            </div>
+          )}
+
+          <p className="official">
+            {authorized.length
+              ? authorized.map((s) => t.sellerAuthorized(s.shop, item.brand ?? "")).join(" ")
+              : importer.length
+              ? importer.map((s) => t.sellerImporter(s.shop)).join(" ")
+              : t.sellerUnstated}{" "}
+            {d.checkedAt && t.checked(fmtDate(d.checkedAt, lang))}
+          </p>
+          <ReportBox lang={lang} shops={offers.map((o) => ({ listingId: o.listingId, shopName: o.shopName }))} />
         </div>
-      )}
+      </div>
 
       <div className="barcode" aria-hidden="true"></div>
       {tracked >= 2 ? (
@@ -159,16 +173,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <p className="note" style={{ marginTop: "var(--space-xs)" }}>{t.histShort(fmtDate(d.firstDay ?? today, lang))}</p>
         </section>
       )}
-
-      <p className="official">
-        {authorized.length
-          ? authorized.map((s) => t.sellerAuthorized(s.shop, item.brand ?? "")).join(" ")
-          : importer.length
-          ? importer.map((s) => t.sellerImporter(s.shop)).join(" ")
-          : t.sellerUnstated}{" "}
-        {d.checkedAt && t.checked(fmtDate(d.checkedAt, lang))}
-      </p>
-      <ReportBox lang={lang} shops={offers.map((o) => ({ listingId: o.listingId, shopName: o.shopName }))} />
 
       {canShowSimilar && (
         <>
