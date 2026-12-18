@@ -66,13 +66,32 @@ if __name__ == "__main__":
         except Exception as e:
             return u, None, e
 
+    def reconnect():
+        global conn
+        try:
+            conn.close()
+        except Exception:
+            pass
+        print("db connection dropped, reconnecting...", flush=True)
+        conn = db.connect()
+        return conn
+
     def check_size():
         # The free Neon plan holds 512 MB. Stop adding new listings well before that (DB_LIMIT_MB, default 400).
-        size_mb = conn.execute("select pg_database_size(current_database())/1048576.0").fetchone()[0]
-        if size_mb > float(os.environ.get("DB_LIMIT_MB", "400")):
-            print(f"database is {size_mb:.0f} MB, over the limit: stopping", flush=True)
-            return True
-        return False
+        global conn
+        for attempt in range(2):
+            try:
+                conn = db.ensure(conn)
+                size_mb = conn.execute("select pg_database_size(current_database())/1048576.0").fetchone()[0]
+                if size_mb > float(os.environ.get("DB_LIMIT_MB", "400")):
+                    print(f"database is {size_mb:.0f} MB, over the limit: stopping", flush=True)
+                    return True
+                return False
+            except db.psycopg.OperationalError:
+                if attempt == 0:
+                    reconnect()
+                    continue
+                raise
 
     BATCH = max(a.workers * 8, 50)
     with ThreadPoolExecutor(max_workers=a.workers) as pool:
@@ -88,7 +107,13 @@ if __name__ == "__main__":
                 bad += 1
                 fetch_bad += is_fetch_error(err)
                 print("FAIL", u, str(err)[:100], flush=True)
-            for rec, err in db.save_many(conn, sid, recs):
+            conn = db.ensure(conn)
+            try:
+                saved = db.save_many(conn, sid, recs)
+            except db.psycopg.OperationalError:
+                reconnect()
+                saved = db.save_many(conn, sid, recs)
+            for rec, err in saved:
                 if err is None:
                     ok += 1
                 else:
@@ -101,6 +126,11 @@ if __name__ == "__main__":
                 if check_size():
                     break
     print(f"SUMMARY shop={a.shop} ok={ok} fail={bad} (could not fetch: {fetch_bad}, db errors: {db_bad}) remaining={len(todo) - handled}")
-    n = conn.execute("select count(*) from listings where shop_id=%s", (sid,)).fetchone()[0]
+    try:
+        conn = db.ensure(conn)
+        n = conn.execute("select count(*) from listings where shop_id=%s", (sid,)).fetchone()[0]
+    except db.psycopg.OperationalError:
+        reconnect()
+        n = conn.execute("select count(*) from listings where shop_id=%s", (sid,)).fetchone()[0]
     print(f"listings in db for {a.shop}: {n}")
     sys.exit(1 if is_outage(len(todo), ok, db_bad, len(done), n) else 0)
