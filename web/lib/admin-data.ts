@@ -44,11 +44,21 @@ export type ShopHealth = {
   last_seen: string | null;
 };
 
+export type ClickSummary = {
+  slug: string;
+  name: string;
+  clicks_7d: number;
+  clicks_30d: number;
+};
+
 export type AdminSnapshot = {
   dbMb: number;
   dbLimitMb: number;
   reviewMatchCount: number;
   reviewReportCount: number;
+  clicks7d: number;
+  clicks30d: number;
+  topClickedShops: ClickSummary[];
   matches: ReviewMatch[];
   reports: ReviewReport[];
   shops: ShopHealth[];
@@ -57,7 +67,7 @@ export type AdminSnapshot = {
 const NEON_FREE_LIMIT_MB = 512;
 
 export async function getAdminSnapshot(): Promise<AdminSnapshot> {
-  const [sizeRows, countRows, matches, reports, shops] = await Promise.all([
+  const [sizeRows, countRows, matches, reports, shops, clickRows] = await Promise.all([
     q<{ bytes: string }>("select pg_database_size(current_database())::text as bytes"),
     q<{ matches_n: string; reports_n: string }>(
       `select
@@ -124,14 +134,32 @@ export async function getAdminSnapshot(): Promise<AdminSnapshot> {
        group by s.id, s.slug, s.name
        order by fresh_48h asc, s.name asc`,
     ),
+    q<ClickSummary>(
+      `select
+         s.slug,
+         s.name,
+         coalesce(sum(c.clicks) filter (where c.day >= ((now() at time zone 'Asia/Dhaka')::date - 6)), 0)::int as clicks_7d,
+         coalesce(sum(c.clicks), 0)::int as clicks_30d
+       from outbound_clicks c
+       join shops s on s.id = c.shop_id
+       where c.day >= ((now() at time zone 'Asia/Dhaka')::date - 29)
+       group by s.slug, s.name
+       order by clicks_7d desc, clicks_30d desc
+       limit 10`,
+    ).catch(() => [] as ClickSummary[]),
   ]);
 
   const bytes = Number(sizeRows[0]?.bytes ?? 0);
+  const clicks7d = clickRows.reduce((a, r) => a + r.clicks_7d, 0);
+  const clicks30d = clickRows.reduce((a, r) => a + r.clicks_30d, 0);
   return {
     dbMb: Math.round((bytes / (1024 * 1024)) * 10) / 10,
     dbLimitMb: NEON_FREE_LIMIT_MB,
     reviewMatchCount: Number(countRows[0]?.matches_n ?? 0),
     reviewReportCount: Number(countRows[0]?.reports_n ?? 0),
+    clicks7d,
+    clicks30d,
+    topClickedShops: clickRows,
     matches,
     reports,
     shops,

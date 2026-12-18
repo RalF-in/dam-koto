@@ -84,10 +84,9 @@ export default async function AboutPage() {
           ))}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)" }}>
             <Link className="chip primary lift" href="/shops">{t.viewAllShops} →</Link>
-            <Link className="chip lift" href="/deals">{t.deals}</Link>
-            <a className="chip lift" href="https://github.com/RalF-in/dam-koto/issues" target="_blank" rel="noopener noreferrer">
-              GitHub Issues ↗
-            </a>
+            <Link className="chip lift" href="/contact">{t.contactNav}</Link>
+            <Link className="chip lift" href="/privacy">{t.privacyNav}</Link>
+            <Link className="chip lift" href="/terms">{t.termsNav}</Link>
           </div>
         </div>
       </section>

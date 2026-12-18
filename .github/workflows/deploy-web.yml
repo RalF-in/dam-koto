@@ -75,6 +75,8 @@ jobs:
           ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
           ALERT_SECRET: ${{ secrets.ALERT_SECRET }}
           SITE_URL: ${{ secrets.SITE_URL }}
+          CF_BEACON_TOKEN: ${{ secrets.CF_BEACON_TOKEN }}
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
         run: |
           printf '%s' "$DATABASE_URL" | npx wrangler secret put DATABASE_URL
           if [ -n "${ADMIN_SECRET:-}" ]; then
@@ -82,7 +84,7 @@ jobs:
           else
             echo "ADMIN_SECRET is not set in repository secrets; /admin stays locked."
           fi
-          for name in BREVO_API_KEY RESEND_API_KEY ALERT_FROM_EMAIL ALERT_SECRET SITE_URL; do
+          for name in BREVO_API_KEY RESEND_API_KEY ALERT_FROM_EMAIL ALERT_SECRET SITE_URL CF_BEACON_TOKEN CONTACT_EMAIL; do
             val="${!name:-}"
             if [ -n "$val" ]; then
               printf '%s' "$val" | npx wrangler secret put "$name"
@@ -108,4 +110,4 @@ jobs:
           }
           check /
           prod=$(grep -oE 'href="/p/[^"]+' /tmp/page.html | head -1 | cut -c7-)
-          for path in "/search?q=sunscrin" "/search?q=%E0%A6%AB%E0%A7%87%E0%A6%B8%E0%A6%93%E0%A7%9F%E0%A6%BE%E0%A6%B6" /drops /deals /c/skincare "$prod"; do check "$path"; done
+          for path in "/search?q=sunscrin" "/search?q=%E0%A6%AB%E0%A7%87%E0%A6%B8%E0%A6%93%E0%A7%9F%E0%A6%BE%E0%A6%B6" /drops /deals /c/skincare /about /privacy /terms /contact "$prod"; do check "$path"; done
