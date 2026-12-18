@@ -44,7 +44,21 @@ SHOPS = {
 
 def connect():
     _CAT_IDS.clear()
-    return psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    return psycopg.connect(
+        os.environ["DATABASE_URL"],
+        autocommit=True,
+        keepalives=1,
+        keepalives_idle=30,
+        keepalives_interval=10,
+        keepalives_count=5,
+    )
+
+
+def ensure(conn):
+    """Return a live DB connection, reconnecting if Neon closed an idle/aged socket."""
+    if conn is None or getattr(conn, "closed", False) or getattr(conn, "broken", False):
+        return connect()
+    return conn
 
 
 def migrate(conn):
@@ -168,12 +182,16 @@ def save_many(conn, sid, recs):
         with conn.transaction(), conn.cursor() as cur:
             cur.executemany(SAVE_SQL, params)
         return [(r, None) for r in recs]
+    except psycopg.OperationalError:
+        raise
     except Exception:
         out = []
         for r in recs:
             try:
                 save(conn, sid, r)
                 out.append((r, None))
+            except psycopg.OperationalError:
+                raise
             except Exception as e:
                 out.append((r, e))
         return out
