@@ -87,7 +87,8 @@ def load(conn, slug):
     if slug not in _LOADED:
         cur = conn.execute("""select l.id,l.shop_id,l.title,l.brand_norm,l.title_clean,l.size_value,l.size_unit,l.pack_count,c.slug cat
                               from listings l join shops s on s.id=l.shop_id join categories c on c.id=l.category_id
-                              where s.slug=%s and l.title_clean is not null and c.slug <> 'clothing'""", (slug,))
+                              where s.slug=%s and s.active and l.title_clean is not null and c.slug <> 'clothing'
+                                and l.last_seen > (select max(last_seen) from listings where shop_id = s.id) - interval '14 days'""", (slug,))
         cols = [c.name for c in cur.description]
         rows = [dict(zip(cols, r)) for r in cur.fetchall()]
         _SHOP_IDS[slug] = rows[0]["shop_id"] if rows else db.shop_id(conn, slug)

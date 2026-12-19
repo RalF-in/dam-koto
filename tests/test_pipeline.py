@@ -112,3 +112,149 @@ def test_ops_check_health_thresholds_and_alerts():
     assert "ALERT" in md
     assert "Transcom" in md
     assert "price_snapshots" in md
+
+
+def test_ops_check_should_run_compaction():
+    from datetime import datetime, timezone
+    import ops_check
+
+    # Explicit --compact always runs
+    assert ops_check.should_run_compaction(True, False, 10.0) == (True, "requested")
+
+    # Saturday 23:30 UTC == Sunday 05:30 Dhaka -> weekly compaction runs
+    sun_dhaka = datetime(2026, 12, 19, 23, 30, tzinfo=timezone.utc)
+    run, reason = ops_check.should_run_compaction(False, True, 40.0, now_utc=sun_dhaka)
+    assert run is True
+    assert "Sunday" in reason
+
+    # Sunday 22:30 UTC == Monday 04:30 Dhaka -> skipped when below warning threshold
+    mon_dhaka = datetime(2026, 12, 20, 22, 30, tzinfo=timezone.utc)
+    assert ops_check.should_run_compaction(False, True, 50.0, now_utc=mon_dhaka) == (False, None)
+
+    # Tuesday Dhaka, >= 75% DB usage -> threshold trigger
+    tue_dhaka = datetime(2026, 12, 22, 4, 0, tzinfo=timezone.utc)
+    run, reason = ops_check.should_run_compaction(False, True, 76.0, now_utc=tue_dhaka)
+    assert run is True
+    assert "76.0%" in reason
+
+    # Neither flag set
+    assert ops_check.should_run_compaction(False, False, 90.0, now_utc=sun_dhaka) == (False, None)
+
+
+def test_ops_check_plan_table_compaction():
+    import ops_check
+
+    # Healthy table: ~10 MB live heap inside 10.5 MB heap
+    healthy = {
+        "name": "listings",
+        "heap_mb": 10.5,
+        "index_mb": 4.0,
+        "total_mb": 14.5,
+        "est_rows": 20000,
+        "avg_row_width": 410,
+        "fillfactor": 85,
+    }
+    assert ops_check.plan_table_compaction(200.0, healthy) == ("skip", "healthy")
+
+    # Bloated heap with headroom -> vacuum_full
+    bloated = {
+        "name": "listings",
+        "heap_mb": 80.0,
+        "index_mb": 20.0,
+        "total_mb": 100.0,
+        "est_rows": 20000,
+        "avg_row_width": 410,
+        "fillfactor": 85,
+    }
+    assert ops_check.plan_table_compaction(200.0, bloated) == ("vacuum_full", "heap bloat")
+
+    # Heavily pruned table with headroom -> vacuum_full
+    assert ops_check.plan_table_compaction(200.0, healthy, deleted_rows=600) == ("vacuum_full", "heavy prune")
+
+    # Tight headroom where full copy would exceed 480 MB -> reindex_concurrently fallback
+    large_bloated = {
+        "name": "listings",
+        "heap_mb": 120.0,
+        "index_mb": 40.0,
+        "total_mb": 160.0,
+        "est_rows": 50000,
+        "avg_row_width": 500,
+        "fillfactor": 85,
+    }
+    assert ops_check.plan_table_compaction(420.0, large_bloated) == ("reindex_concurrently", "low headroom fallback")
+
+    # Extremely tight headroom -> skip
+    assert ops_check.plan_table_compaction(475.0, large_bloated) == ("skip", "insufficient headroom")
+
+    # Empty table with leftover heap >= 2 MB -> vacuum_full
+    empty_leftover = {
+        "name": "reports",
+        "heap_mb": 3.0,
+        "index_mb": 0.5,
+        "total_mb": 3.5,
+        "est_rows": 0,
+        "avg_row_width": 64,
+        "fillfactor": 100,
+    }
+    assert ops_check.plan_table_compaction(100.0, empty_leftover) == ("vacuum_full", "heap bloat")
+
+    # Index bloat without heap bloat -> reindex_concurrently
+    idx_bloated = {
+        "name": "match_candidates",
+        "heap_mb": 5.0,
+        "index_mb": 8.0,
+        "total_mb": 13.0,
+        "est_rows": 20000,
+        "avg_row_width": 200,
+        "fillfactor": 100,
+    }
+    assert ops_check.plan_table_compaction(200.0, idx_bloated) == ("reindex_concurrently", "index bloat")
+
+    # force=True skips tiny tables (< 2 MB) and compacts >= 2 MB when headroom allows
+    tiny = {
+        "name": "reports",
+        "heap_mb": 0.5,
+        "index_mb": 0.5,
+        "total_mb": 1.0,
+        "est_rows": 100,
+        "avg_row_width": 100,
+        "fillfactor": 100,
+    }
+    assert ops_check.plan_table_compaction(100.0, tiny, force=True) == ("skip", "healthy")
+    assert ops_check.plan_table_compaction(200.0, healthy, force=True) == ("vacuum_full", "forced")
+
+
+def test_ops_check_render_markdown_maintenance():
+    import ops_check
+
+    mb = 1024 * 1024
+    ok_shops = [{"slug": "shajgoj", "name": "Shajgoj", "total": 1000, "fresh_48h": 950, "last_seen": "2026-12-17 04:00"}]
+    h = ops_check.evaluate_health(120 * mb, ok_shops, crawl_result="success", match_result="success")
+    pruned = {
+        "pruned_listings": 15,
+        "pruned_products": 4,
+        "pruned_candidates": 22,
+        "pruned_snapshots": 30,
+        "pruned_reports": 2,
+        "pruned_alerts": 1,
+        "cleared_raw": 0,
+    }
+    maintenance = {
+        "vacuumed": ["listings", "price_snapshots"],
+        "compaction": {
+            "trigger_reason": "weekly Sunday schedule (Dhaka)",
+            "before_db_mb": 140.0,
+            "after_db_mb": 120.0,
+            "saved_db_mb": 20.0,
+            "actions": [
+                {"table": "listings", "action": "vacuum_full", "reason": "heap bloat", "before_mb": 90.0, "after_mb": 70.0, "saved_mb": 20.0}
+            ],
+        },
+    }
+    md = ops_check.render_markdown(h, [("listings", 70.0)], pruned=pruned, maintenance=maintenance)
+    assert "pruned 15 dead listings" in md
+    assert "4 orphan products" in md
+    assert "vacuum-analyzed 2 tables" in md
+    assert "reclaimed 20.0 MB" in md
+    assert "listings:vacuum_full (20.0 MB)" in md
+

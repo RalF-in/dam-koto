@@ -71,7 +71,7 @@ jobs:
     needs: [crawl, match]
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       issues: write
     steps:
@@ -83,6 +83,7 @@ jobs:
         run: |
           python scrapers/ops_check.py \
             --prune \
+            --compact-weekly \
             --crawl-result "${{ needs.crawl.result }}" \
             --match-result "${{ needs.match.result }}" \
             --alert-json /tmp/ops.json
