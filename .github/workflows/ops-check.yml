@@ -3,10 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       prune: { description: "Also run safe old-data cleanup", type: boolean, default: true }
+      compact: { description: "Also compact bloated tables (brief ~5s lock per table)", type: boolean, default: false }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,11 +15,14 @@ jobs:
       - run: pip install "psycopg[binary]"
       - name: Check DB size and active shop health
         run: |
+          args=()
           if [ "${{ inputs.prune }}" = "true" ]; then
-            python scrapers/ops_check.py --prune
-          else
-            python scrapers/ops_check.py
+            args+=(--prune)
           fi
+          if [ "${{ inputs.compact }}" = "true" ]; then
+            args+=(--compact)
+          fi
+          python scrapers/ops_check.py "${args[@]}"
         env:
           PYTHONPATH: scrapers
           PYTHONUNBUFFERED: "1"
