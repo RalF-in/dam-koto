@@ -69,12 +69,10 @@ def ensure(conn):
 
 def migrate(conn):
     _CAT_IDS.clear()
-    # Matrix crawl jobs start together; one at a time applies the migrations, the rest wait for the lock.
-    conn.execute("select pg_advisory_lock(727001)")
-    try:
+    # Matrix crawl jobs start together; a transaction-scoped lock works safely even through Neon's PgBouncer pooler.
+    with conn.transaction():
+        conn.execute("select pg_advisory_xact_lock(727001)")
         _migrate(conn)
-    finally:
-        conn.execute("select pg_advisory_unlock(727001)")
 
 
 def _migrate(conn):
@@ -84,7 +82,7 @@ def _migrate(conn):
         name = os.path.basename(path)
         if name not in done:
             conn.execute(open(path).read())
-            conn.execute("insert into schema_migrations(name) values (%s)", (name,))
+            conn.execute("insert into schema_migrations(name) values (%s) on conflict (name) do nothing", (name,))
             print("applied", name)
     for slug, (name, base) in SHOPS.items():
         conn.execute("insert into shops(slug,name,base_url) values (%s,%s,%s) on conflict (slug) do nothing", (slug, name, base))
