@@ -258,3 +258,41 @@ def test_ops_check_render_markdown_maintenance():
     assert "reclaimed 20.0 MB" in md
     assert "listings:vacuum_full (20.0 MB)" in md
 
+
+def test_new_shop_parsers():
+    import sundora, rangsemart, khaasfood
+
+    # Sundora keeps beauty/perfumes and drops toys/glassware/LEGO
+    assert sundora._keep_beauty({"product_type": "PERFUME", "vendor": "CLINIQUE"})
+    assert sundora._keep_beauty({"product_type": "SKINCARE", "vendor": "ESTEE LAUDER"})
+    assert not sundora._keep_beauty({"product_type": "TOYS", "vendor": "LEGO"})
+    assert not sundora._keep_beauty({"product_type": "GLASSWARE", "vendor": "BOHEMIA"})
+
+    # Rangs eMart parser
+    r_html = '''
+    <meta property="og:title" content="Philips Grinder Mixer | HL-7757 | 750W" />
+    <meta property="og:image" content="https://rangsemart.com.bd/upload/Product/a.webp" />
+    <div class="price"><span><strong>৳8,500</strong></span></div>
+    <div class="regular_price"><span><strong>৳9,660</strong></span></div>
+    <button>Add to Cart</button>
+    '''
+    r_rec = rangsemart.parse("https://rangsemart.com.bd/product-detail/philips-hl-7757", r_html)
+    assert r_rec["title"] == "Philips Grinder Mixer | HL-7757 | 750W"
+    assert r_rec["brand"] == "Philips"
+    assert r_rec["sale_price"] == 8500
+    assert r_rec["regular_price"] == 9660
+    assert r_rec["in_stock"] is True
+
+    # Khaas Food parser
+    k_html = '''
+    <meta property="og:title" content="Mixed Fruit Chutney" />
+    <meta property="og:image" content="https://cdn.khaasfood.com/a.png" />
+    <script>{"salePrice":135,"regularPrice":150,"isStockOut":false}</script>
+    '''
+    k_rec = khaasfood.parse("https://www.khaasfood.com/product/mixed-fruit-chutney", k_html)
+    assert k_rec["title"] == "Mixed Fruit Chutney"
+    assert k_rec["brand"] == "Khaas Food"
+    assert k_rec["sale_price"] == 135
+    assert k_rec["regular_price"] == 150
+    assert k_rec["in_stock"] is True
+

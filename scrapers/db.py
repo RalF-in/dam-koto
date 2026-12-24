@@ -39,6 +39,12 @@ SHOPS = {
     "ryans": ("Ryans Computers", "https://ryans.com"),
     "gulbhahar": ("Gulbhahar", "https://www.gulbhahar.com"),
     "nymistore": ("Nymi Store", "https://www.nymistore.com"),
+    "gadgetandgear": ("Gadget & Gear", "https://gadgetandgear.com"),
+    "sundora": ("Sundora", "https://sundora.com.bd"),
+    "ohsogo": ("Ohsogo", "https://www.ohsogo.com"),
+    "ucc": ("UCC", "https://www.ucc.com.bd"),
+    "rangsemart": ("Rangs eMart", "https://rangsemart.com.bd"),
+    "khaasfood": ("Khaas Food", "https://www.khaasfood.com"),
 }
 
 
@@ -126,7 +132,7 @@ def category_id(conn, slug):
 
 
 # First-party brand storefronts selling their own brand.
-OFFICIAL_BRAND_SHOPS = {"yellow", "kaykraft", "lereve", "dorjibari", "lottobd", "hatil", "otobi", "akhtar", "ministerbd"}
+OFFICIAL_BRAND_SHOPS = {"yellow", "kaykraft", "lereve", "dorjibari", "lottobd", "hatil", "otobi", "akhtar", "ministerbd", "khaasfood"}
 
 
 def seller_status_for(rec):
