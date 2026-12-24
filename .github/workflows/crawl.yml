@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         # Left out: techland (Cloudflare 403 on sitemap; we don't evade); gulbhahar and nymistore (Indian INR shops, not BDT).
-        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno","yellow","bata","kaykraft","lereve","dorjibari","lottobd","diamu","smartbd","otobi","bigbasket","applegadgets","ultratech","binarylogic","startech","koreanmartbd","dazzle","akhtar","casio","watchshop","hatil","transcom","ministerbd","ryans","organiconline","organicfarmingbd"]') }}
+        shop: ${{ fromJSON(github.event.inputs.shops || '["shajgoj","beautybooth","pixie","koreanshop","rupchorcha","arogga","shwapno","yellow","bata","kaykraft","lereve","dorjibari","lottobd","diamu","smartbd","otobi","bigbasket","applegadgets","ultratech","binarylogic","startech","koreanmartbd","dazzle","akhtar","casio","watchshop","hatil","transcom","ministerbd","ryans","organiconline","organicfarmingbd","gadgetandgear","sundora","ohsogo","ucc","rangsemart","khaasfood"]') }}
     concurrency:
       group: crawl-${{ matrix.shop }}
       cancel-in-progress: false

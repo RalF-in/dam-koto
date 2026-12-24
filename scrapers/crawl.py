@@ -9,10 +9,11 @@ import argparse, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 import common
-import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve, dorjibari, lottobd, diamu, smartbd, otobi, bigbasket, techland, applegadgets, ultratech, binarylogic, startech, koreanmartbd, dazzle, akhtar, casio, watchshop, hatil, transcom, ministerbd, ryans, gulbhahar, nymistore, organiconline, organicfarmingbd
+import db, shajgoj, beautybooth, pixie, koreanshop, rupchorcha, arogga, shwapno, yellow, bata, kaykraft, lereve, dorjibari, lottobd, diamu, smartbd, otobi, bigbasket, techland, applegadgets, ultratech, binarylogic, startech, koreanmartbd, dazzle, akhtar, casio, watchshop, hatil, transcom, ministerbd, ryans, gulbhahar, nymistore, organiconline, organicfarmingbd, gadgetandgear, sundora, ohsogo, ucc, rangsemart, khaasfood
 
 MODS = {"shajgoj": shajgoj, "beautybooth": beautybooth, "pixie": pixie, "koreanshop": koreanshop, "rupchorcha": rupchorcha, "arogga": arogga, "shwapno": shwapno,
-        "yellow": yellow, "bata": bata, "kaykraft": kaykraft, "lereve": lereve, "dorjibari": dorjibari, "lottobd": lottobd, "diamu": diamu, "smartbd": smartbd, "otobi": otobi, "bigbasket": bigbasket, "techland": techland, "applegadgets": applegadgets, "ultratech": ultratech, "binarylogic": binarylogic, "startech": startech, "koreanmartbd": koreanmartbd, "dazzle": dazzle, "akhtar": akhtar, "casio": casio, "watchshop": watchshop, "hatil": hatil, "transcom": transcom, "ministerbd": ministerbd, "ryans": ryans, "gulbhahar": gulbhahar, "nymistore": nymistore, "organiconline": organiconline, "organicfarmingbd": organicfarmingbd}
+        "yellow": yellow, "bata": bata, "kaykraft": kaykraft, "lereve": lereve, "dorjibari": dorjibari, "lottobd": lottobd, "diamu": diamu, "smartbd": smartbd, "otobi": otobi, "bigbasket": bigbasket, "techland": techland, "applegadgets": applegadgets, "ultratech": ultratech, "binarylogic": binarylogic, "startech": startech, "koreanmartbd": koreanmartbd, "dazzle": dazzle, "akhtar": akhtar, "casio": casio, "watchshop": watchshop, "hatil": hatil, "transcom": transcom, "ministerbd": ministerbd, "ryans": ryans, "gulbhahar": gulbhahar, "nymistore": nymistore, "organiconline": organiconline, "organicfarmingbd": organicfarmingbd,
+        "gadgetandgear": gadgetandgear, "sundora": sundora, "ohsogo": ohsogo, "ucc": ucc, "rangsemart": rangsemart, "khaasfood": khaasfood}
 
 # Errors that mean "could not get the page" (blocked, down, unreachable), as opposed to "the page is not a product".
 FETCH_ERRORS = (requests.HTTPError, requests.ConnectionError, requests.Timeout)
